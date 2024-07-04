@@ -11,7 +11,13 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from rest_framework.decorators import api_view
 from django.shortcuts import get_object_or_404
+import json
 from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+import logging
+import requests
+
+logger = logging.getLogger(__name__)
 TELEGRAM_BOT_TOKEN = settings.TELEGRAM_TOKEN
 CHANNEL_USERNAME = '@Gene_Cats'
 
@@ -141,13 +147,14 @@ def check_subscription(user_id):
         return status in ['member', 'administrator', 'creator']
     return False
 
+
 @api_view(['GET'])
 def get_referral_link(request):
     user = request.user
     if not user.is_authenticated:
         return Response({'error': 'User not authenticated'}, status=400)
 
-    telegram_user_id = user.profile.telegram_user_id  # Assuming you store Telegram user ID in the user's profile
+    telegram_user_id = user.userprofile.telegram_user_id  # Assuming you store Telegram user ID in the user's profile
     if not check_subscription(telegram_user_id):
         return Response({'error': 'You must subscribe to the channel first'}, status=400)
 
@@ -181,3 +188,33 @@ def register_with_referral(request):
 
     return Response({'status': 'User registered with referral'})
 
+
+@csrf_exempt
+def telegram_webhook(request):
+    if request.method == 'POST':
+        update = json.loads(request.body)
+        logger.info(f"Received update: {update}")
+        if 'message' in update:
+            message = update['message']
+            user_id = message['from']['id']
+            chat_id = message['chat']['id']
+            text = message.get('text', '')
+
+            if text == "/start":
+                # Обработка команды /start
+                send_message(chat_id, "Welcome to the bot! Click the button below to start the game.")
+            else:
+                send_message(chat_id, text)
+
+        return JsonResponse({"status": "ok"})
+    return JsonResponse({"error": "invalid request"}, status=400)
+
+def send_message(chat_id, text):
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    payload = {
+        'chat_id': chat_id,
+        'text': text,
+    }
+    response = requests.post(url, json=payload)
+    logger.info(f"Sent message to {chat_id}: {text}")
+    return response

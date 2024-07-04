@@ -7,7 +7,7 @@ from aiogram.types import WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 TELEGRAM_BOT_TOKEN = settings.TELEGRAM_TOKEN
-WEBHOOK_HOST = 'https://1dd3-5-251-138-54.ngrok-free.app'
+WEBHOOK_HOST = 'https://b559-213-211-118-239.ngrok-free.app'  # Убедитесь, что это правильный URL от ngrok
 WEBHOOK_PATH = '/telegram-webhook/'
 WEBHOOK_URL = f"{WEBHOOK_HOST}{WEBHOOK_PATH}"
 
