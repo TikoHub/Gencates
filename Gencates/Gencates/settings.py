@@ -28,7 +28,7 @@ DEBUG = True
 ALLOWED_HOSTS = [
     '127.0.0.1',
     'localhost',
-    'b559-213-211-118-239.ngrok-free.app', ]
+    '13.49.73.206', ]
 
 
 # Application definition
@@ -135,7 +135,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 
-TELEGRAM_TOKEN = '7298581946:AAFRLW1W3YIk4lOOT6EHqWtkaR62yT7_iTA'
+TELEGRAM_TOKEN = '7326231282:AAEnRs_eL8kCeWOyUoIjeOu3bWkpta32ryU'
 
 
 CORS_ALLOWED_ORIGINS = [
