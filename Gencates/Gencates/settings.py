@@ -28,7 +28,9 @@ DEBUG = True
 ALLOWED_HOSTS = [
     '127.0.0.1',
     'localhost',
-    '13.49.73.206', ]
+    'genecats.com',
+    'www.genecats.com',
+]
 
 
 # Application definition

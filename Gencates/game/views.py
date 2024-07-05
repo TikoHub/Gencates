@@ -59,19 +59,23 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
         return Response({'status': 'cats bred'})
 
 
-def login_view(request):
-    if request.method == 'POST':
-        form = LoginForm(request.POST)
-        if form.is_valid():
-            username = form.cleaned_data['username']
-            password = form.cleaned_data['password']
-            user = authenticate(request, username=username, password=password)
-            if user is not None:
-                login(request, user)
-                return redirect('home')
+@api_view(['GET'])
+def create_or_get_user(request):
+    telegram_user_id = request.query_params.get('telegram_user_id', None)
+    username = request.query_params.get('username', None)
+
+    if telegram_user_id is None or username is None:
+        return Response({'error': 'Telegram user ID and username are required'}, status=400)
+
+    user_profile, created = UserProfile.objects.get_or_create(
+        telegram_user_id=telegram_user_id,
+        defaults={'user': username}
+    )
+
+    if created:
+        return Response({'status': 'User created', 'user_profile': user_profile.id})
     else:
-        form = LoginForm()
-    return render(request, 'game/login.html', {'form': form})
+        return Response({'status': 'User exists', 'user_profile': user_profile.id})
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
@@ -148,18 +152,18 @@ def check_subscription(user_id):
     return False
 
 
+
 @api_view(['GET'])
 def get_referral_link(request):
-    user = request.user
-    if not user.is_authenticated:
-        return Response({'error': 'User not authenticated'}, status=400)
+    telegram_user_id = request.query_params.get('telegram_user_id', None)
+    if telegram_user_id is None:
+        return Response({'error': 'Telegram user ID not provided'}, status=400)
 
-    telegram_user_id = user.userprofile.telegram_user_id  # Assuming you store Telegram user ID in the user's profile
-    if not check_subscription(telegram_user_id):
-        return Response({'error': 'You must subscribe to the channel first'}, status=400)
+    # Находим профиль пользователя по telegram_user_id
+    user_profile = get_object_or_404(UserProfile, telegram_user_id=telegram_user_id)
 
-    domain = 'http://127.0.0.1:8000'
-    referral_link = f"{domain}/register?ref={user.userprofile.referral_code}"
+    domain = 'https://genecats.com'
+    referral_link = f"{domain}/register?ref={user_profile.referral_code}"
     return Response({'referral_link': referral_link})
 
 
@@ -188,33 +192,3 @@ def register_with_referral(request):
 
     return Response({'status': 'User registered with referral'})
 
-
-@csrf_exempt
-def telegram_webhook(request):
-    if request.method == 'POST':
-        update = json.loads(request.body)
-        logger.info(f"Received update: {update}")
-        if 'message' in update:
-            message = update['message']
-            user_id = message['from']['id']
-            chat_id = message['chat']['id']
-            text = message.get('text', '')
-
-            if text == "/start":
-                # Обработка команды /start
-                send_message(chat_id, "Welcome to the bot! Click the button below to start the game.")
-            else:
-                send_message(chat_id, text)
-
-        return JsonResponse({"status": "ok"})
-    return JsonResponse({"error": "invalid request"}, status=400)
-
-def send_message(chat_id, text):
-    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    payload = {
-        'chat_id': chat_id,
-        'text': text,
-    }
-    response = requests.post(url, json=payload)
-    logger.info(f"Sent message to {chat_id}: {text}")
-    return response
