@@ -59,38 +59,31 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
         return Response({'status': 'cats bred'})
 
 
-@api_view(['GET'])
-def create_or_get_user(request):
-    telegram_user_id = request.query_params.get('telegram_user_id', None)
-    username = request.query_params.get('username', None)
+@csrf_exempt
+@api_view(['POST'])
+def create_user_or_login(request):
+    telegram_user_id = request.data.get('telegram_user_id')
+    username = request.data.get('username')
 
-    if telegram_user_id is None or username is None:
+    if not telegram_user_id or not username:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
-    # Создание или получение пользователя User
-    user, user_created = User.objects.get_or_create(
-        username=username,
-        defaults={'first_name': username.split()[0], 'last_name': ' '.join(username.split()[1:])}
-    )
+    try:
+        user_profile = UserProfile.objects.get(telegram_user_id=telegram_user_id)
+        user = user_profile.user
+        status = 'User logged in'
+    except UserProfile.DoesNotExist:
+        user = User.objects.create_user(username=f"tg_{telegram_user_id}", password=User.objects.make_random_password())
+        user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
+        status = 'User profile created'
 
-    # Проверка наличия профиля пользователя UserProfile
-    user_profile, profile_created = UserProfile.objects.get_or_create(
-        user=user,
-        defaults={'telegram_user_id': telegram_user_id}
-    )
-
-    if not profile_created:
-        # Обновляем telegram_user_id, если он отличается
-        if user_profile.telegram_user_id != telegram_user_id:
-            user_profile.telegram_user_id = telegram_user_id
-            user_profile.save()
-
-    if user_created:
-        status = 'User created'
+    # Логинимся под пользователя
+    user = authenticate(request, username=user.username, password=user.password)
+    if user is not None:
+        login(request, user)
+        return Response({'status': status, 'user_profile': user_profile.id})
     else:
-        status = 'User exists'
-
-    return Response({'status': status, 'user_profile': user_profile.id})
+        return Response({'error': 'Authentication failed'}, status=401)
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
