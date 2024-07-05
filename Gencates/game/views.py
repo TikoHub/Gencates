@@ -16,7 +16,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import logging
 import requests
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
 
 logger = logging.getLogger(__name__)
@@ -75,20 +75,17 @@ def create_user_or_login(request):
         user = user_profile.user
         status = 'User logged in'
     except UserProfile.DoesNotExist:
-        try:
-            user = User.objects.create_user(username=f"tg_{telegram_user_id}", password=User.objects.make_random_password())
-            user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
-            status = 'User profile created'
-        except IntegrityError:
-            return Response({'error': 'Error creating user profile'}, status=500)
+        with transaction.atomic():
+            try:
+                user = User.objects.create(username=username)
+                user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
+                status = 'User profile created'
+            except IntegrityError:
+                return Response({'error': 'Error creating user profile'}, status=500)
 
-    # Логинимся под пользователя
-    user = authenticate(request, username=user.username, password=user.password)
-    if user is not None:
-        login(request, user)
-        return Response({'status': status, 'user_profile': user_profile.id})
-    else:
-        return Response({'error': 'Authentication failed'}, status=401)
+    # Логинимся под пользователя без пароля
+    login(request, user)
+    return Response({'status': status, 'user_profile': user_profile.id})
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
