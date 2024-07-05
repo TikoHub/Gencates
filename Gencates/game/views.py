@@ -16,6 +16,8 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import logging
 import requests
+from django.db import IntegrityError
+
 
 logger = logging.getLogger(__name__)
 TELEGRAM_BOT_TOKEN = settings.TELEGRAM_TOKEN
@@ -73,9 +75,12 @@ def create_user_or_login(request):
         user = user_profile.user
         status = 'User logged in'
     except UserProfile.DoesNotExist:
-        user = User.objects.create_user(username=f"tg_{telegram_user_id}", password=User.objects.make_random_password())
-        user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
-        status = 'User profile created'
+        try:
+            user = User.objects.create_user(username=f"tg_{telegram_user_id}", password=User.objects.make_random_password())
+            user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
+            status = 'User profile created'
+        except IntegrityError:
+            return Response({'error': 'Error creating user profile'}, status=500)
 
     # Логинимся под пользователя
     user = authenticate(request, username=user.username, password=user.password)
@@ -200,3 +205,42 @@ def register_with_referral(request):
 
     return Response({'status': 'User registered with referral'})
 
+
+@api_view(['GET'])
+def leaderboards(request):
+    # Получаем топ 100 игроков по уровню
+    top_players = UserProfile.objects.order_by('-level')[:100]
+    top_players_data = [
+        {
+            'username': profile.user.username,
+            'level': profile.level,
+            'telegram_user_id': profile.telegram_user_id,
+        }
+        for profile in top_players
+    ]
+
+    # Общее количество пользователей
+    total_users = UserProfile.objects.count()
+
+    # Получаем текущего пользователя
+    telegram_user_id = request.query_params.get('telegram_user_id')
+    if telegram_user_id:
+        try:
+            current_user_profile = UserProfile.objects.get(telegram_user_id=telegram_user_id)
+            current_user_rank = UserProfile.objects.filter(level__gt=current_user_profile.level).count() + 1
+        except UserProfile.DoesNotExist:
+            current_user_profile = None
+            current_user_rank = None
+    else:
+        current_user_profile = None
+        current_user_rank = None
+
+    return Response({
+        'top_players': top_players_data,
+        'total_users': total_users,
+        'current_user': {
+            'username': current_user_profile.user.username if current_user_profile else None,
+            'level': current_user_profile.level if current_user_profile else None,
+            'rank': current_user_rank,
+        } if current_user_profile else None,
+    })
