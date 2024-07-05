@@ -68,21 +68,29 @@ def create_or_get_user(request):
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
     # Создание или получение пользователя User
-    user, created = User.objects.get_or_create(
+    user, user_created = User.objects.get_or_create(
         username=username,
         defaults={'first_name': username.split()[0], 'last_name': ' '.join(username.split()[1:])}
     )
 
-    # Создание или получение профиля пользователя UserProfile
-    user_profile, created = UserProfile.objects.get_or_create(
+    # Проверка наличия профиля пользователя UserProfile
+    user_profile, profile_created = UserProfile.objects.get_or_create(
         user=user,
-        telegram_user_id=telegram_user_id
+        defaults={'telegram_user_id': telegram_user_id}
     )
 
-    if created:
-        return Response({'status': 'User created', 'user_profile': user_profile.id})
+    if not profile_created:
+        # Обновляем telegram_user_id, если он отличается
+        if user_profile.telegram_user_id != telegram_user_id:
+            user_profile.telegram_user_id = telegram_user_id
+            user_profile.save()
+
+    if user_created:
+        status = 'User created'
     else:
-        return Response({'status': 'User exists', 'user_profile': user_profile.id})
+        status = 'User exists'
+
+    return Response({'status': status, 'user_profile': user_profile.id})
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
