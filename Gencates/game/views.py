@@ -67,9 +67,16 @@ def create_or_get_user(request):
     if telegram_user_id is None or username is None:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
+    # Создание или получение пользователя User
+    user, created = User.objects.get_or_create(
+        username=username,
+        defaults={'first_name': username.split()[0], 'last_name': ' '.join(username.split()[1:])}
+    )
+
+    # Создание или получение профиля пользователя UserProfile
     user_profile, created = UserProfile.objects.get_or_create(
-        telegram_user_id=telegram_user_id,
-        defaults={'user': username}
+        user=user,
+        telegram_user_id=telegram_user_id
     )
 
     if created:
