@@ -63,7 +63,7 @@ class UserProfile(models.Model):
     referral_code = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL)
     referrals_count = models.IntegerField(default=0)  # Количество приглашенных пользователей
-    telegram_user_id = models.CharField(max_length=50, blank=True, null=True)  # New field
+    telegram_user_id = models.CharField(max_length=50, blank=True, null=True, unique=True)  # New field
 
     def __str__(self):
         return self.user.username

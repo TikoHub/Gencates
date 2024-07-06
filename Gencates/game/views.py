@@ -2,7 +2,7 @@ from rest_framework import viewsets
 from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
     CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer, CatyCoinSerializer
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login
@@ -77,14 +77,32 @@ def create_user_or_login(request):
     except UserProfile.DoesNotExist:
         with transaction.atomic():
             try:
+                # Проверка, существует ли пользователь с таким же именем
+                if User.objects.filter(username=username).exists():
+                    return Response({'error': 'Username already exists'}, status=400)
+
+                logger.debug(f"Creating user with username: {username} and telegram_user_id: {telegram_user_id}")
                 user = User.objects.create(username=username)
+
+                # Создание профиля пользователя
                 user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
                 status = 'User profile created'
-            except IntegrityError:
+                logger.debug(f"Successfully created user profile: {user_profile.id}")
+            except IntegrityError as e:
+                logger.error(f"IntegrityError while creating user profile: {e}")
                 return Response({'error': 'Error creating user profile'}, status=500)
+            except Exception as e:
+                logger.error(f"Unexpected error: {e}")
+                return Response({'error': f'Unexpected error: {e}'}, status=500)
 
     # Логинимся под пользователя без пароля
-    login(request, user)
+    try:
+        login(request, user)
+        logger.debug(f"User {username} logged in successfully.")
+    except Exception as e:
+        logger.error(f"Error logging in user: {e}")
+        return Response({'error': 'Authentication failed'}, status=401)
+
     return Response({'status': status, 'user_profile': user_profile.id})
 
 
