@@ -1,8 +1,8 @@
 from rest_framework import viewsets
-from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin
+from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, TelegramUser
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
     CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer, CatyCoinSerializer
-from rest_framework.decorators import action, api_view
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login
@@ -16,7 +16,8 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import logging
 import requests
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 
 logger = logging.getLogger(__name__)
@@ -66,44 +67,53 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 def create_user_or_login(request):
     telegram_user_id = request.data.get('telegram_user_id')
     username = request.data.get('username')
+    first_name = request.data.get('first_name')
+    last_name = request.data.get('last_name')
 
     if not telegram_user_id or not username:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
     try:
-        user_profile = UserProfile.objects.get(telegram_user_id=telegram_user_id)
-        user = user_profile.user
-        status = 'User logged in'
-    except UserProfile.DoesNotExist:
-        with transaction.atomic():
-            try:
-                # Проверка, существует ли пользователь с таким же именем
-                if User.objects.filter(username=username).exists():
-                    return Response({'error': 'Username already exists'}, status=400)
+        # Проверяем, существует ли TelegramUser с данным telegram_user_id
+        telegram_user, created = TelegramUser.objects.get_or_create(
+            user_id=telegram_user_id,
+            defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
+        )
 
-                logger.debug(f"Creating user with username: {username} and telegram_user_id: {telegram_user_id}")
-                user = User.objects.create(username=username)
-
-                # Создание профиля пользователя
-                user_profile = UserProfile.objects.create(user=user, telegram_user_id=telegram_user_id)
+        # Проверяем, существует ли UserProfile для данного TelegramUser
+        try:
+            user_profile = UserProfile.objects.get(telegram_user=telegram_user)
+            user = user_profile.user
+            status = 'User logged in'
+        except UserProfile.DoesNotExist:
+            # Проверяем, существует ли User с данным username
+            user, created_user = User.objects.get_or_create(username=username)
+            if created_user:
+                user_profile = UserProfile.objects.create(
+                    user=user,
+                    telegram_user=telegram_user,
+                    tg_uid=str(telegram_user_id)  # Сохраняем telegram_user_id как строку
+                )
                 status = 'User profile created'
-                logger.debug(f"Successfully created user profile: {user_profile.id}")
-            except IntegrityError as e:
-                logger.error(f"IntegrityError while creating user profile: {e}")
-                return Response({'error': 'Error creating user profile'}, status=500)
-            except Exception as e:
-                logger.error(f"Unexpected error: {e}")
-                return Response({'error': f'Unexpected error: {e}'}, status=500)
+            else:
+                user_profile = UserProfile.objects.create(
+                    user=user,
+                    telegram_user=telegram_user,
+                    tg_uid=str(telegram_user_id)  # Сохраняем telegram_user_id как строку
+                )
+                status = 'User profile created with existing user'
 
-    # Логинимся под пользователя без пароля
-    try:
-        login(request, user)
-        logger.debug(f"User {username} logged in successfully.")
-    except Exception as e:
-        logger.error(f"Error logging in user: {e}")
-        return Response({'error': 'Authentication failed'}, status=401)
+    except IntegrityError as e:
+        return Response({'error': f'Error creating user profile: {e}'}, status=500)
 
-    return Response({'status': status, 'user_profile': user_profile.id})
+    # Генерируем JWT токен
+    refresh = RefreshToken.for_user(user)
+    return Response({
+        'status': status,
+        'user_profile': user_profile.id,
+        'refresh': str(refresh),
+        'access': str(refresh.access_token),
+    })
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):

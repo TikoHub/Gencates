@@ -57,13 +57,14 @@ class Cat(models.Model):
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
+    telegram_user = models.OneToOneField(TelegramUser, on_delete=models.CASCADE)
     coins = models.IntegerField(default=0)
-    cats = models.ManyToManyField(Cat, related_name='owners')
-    level = models.IntegerField(default=0)  # Начальный уровень 0
+    cats = models.ManyToManyField('Cat', related_name='owners')
+    level = models.IntegerField(default=0)
     referral_code = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL)
-    referrals_count = models.IntegerField(default=0)  # Количество приглашенных пользователей
-    telegram_user_id = models.CharField(max_length=50, blank=True, null=True, unique=True)  # New field
+    referrals_count = models.IntegerField(default=0)
+    tg_uid = models.CharField(max_length=50, blank=True, null=True)  # Field to store Telegram user ID
 
     def __str__(self):
         return self.user.username
