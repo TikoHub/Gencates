@@ -309,12 +309,20 @@ def verify_telegram_auth(auth_data):
     auth_data_check_string = '\n'.join([f'{k}={v}' for k, v in sorted(auth_data.items()) if k != 'hash'])
     hash_value = hmac.new(secret_key, auth_data_check_string.encode(), hashlib.sha256).hexdigest()
 
-    return hash_value == auth_data['hash'] and time.time() - int(auth_data['auth_date']) < 86400
+    return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
 
 
 @csrf_exempt
 def game_page(request):
     auth_data = request.GET
+    required_params = ['id', 'username', 'hash', 'auth_date']
+    missing_params = [param for param in required_params if param not in auth_data]
+
+    if missing_params:
+        logger.error(f"Missing parameters: {', '.join(missing_params)}")
+        return JsonResponse({'status': 'error', 'message': f'Missing parameters: {", ".join(missing_params)}'},
+                            status=400)
+
     if verify_telegram_auth(auth_data):
         user_id = auth_data.get('id')
         username = auth_data.get('username')
@@ -358,5 +366,7 @@ def game_page(request):
         }
         return JsonResponse(data)
     else:
+        logger.error("Invalid Telegram authentication data")
         return JsonResponse({'status': 'error', 'message': 'Invalid Telegram authentication data'}, status=400)
+
 
