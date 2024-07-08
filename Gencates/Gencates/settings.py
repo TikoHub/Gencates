@@ -149,6 +149,10 @@ TELEGRAM_TOKEN = '7326231282:AAEnRs_eL8kCeWOyUoIjeOu3bWkpta32ryU'
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",  # Убедитесь, что это соответствует URL вашего фронтенда
+    "https://telegram.org",
+    "https://web.telegram.org",
+    "https://genecats.com",  # Добавьте ваш домен
+    "https://www.genecats.com",
 ]
 
 
