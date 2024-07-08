@@ -312,6 +312,7 @@ def verify_telegram_auth(auth_data):
     return hash_value == auth_data['hash'] and time.time() - int(auth_data['auth_date']) < 86400
 
 
+@csrf_exempt
 def game_page(request):
     auth_data = request.GET
     if verify_telegram_auth(auth_data):
@@ -344,7 +345,18 @@ def game_page(request):
                 )
 
         login(request, user)
-        return redirect('/landing/')
+        referral_link = f"{request.build_absolute_uri('/register/')}?referral_code={user_profile.referral_code}"
+        data = {
+            'username': user.username,
+            'user_id': user.id,
+            'level': user_profile.level,
+            'coins': user_profile.coins,
+            'telegram_user_id': telegram_user.user_id,
+            'telegram_username': telegram_user.username,
+            'referral_link': referral_link,
+            'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count()
+        }
+        return JsonResponse(data)
     else:
         return JsonResponse({'status': 'error', 'message': 'Invalid Telegram authentication data'}, status=400)
 

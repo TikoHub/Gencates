@@ -13,16 +13,14 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            fetch('/api/user_data/', {
+            const params = new URLSearchParams(window.location.search);
+            fetch('/api/game/?' + params.toString(), {
                 method: 'GET',
-                headers: {
-                    'Authorization': 'Bearer ' + localStorage.getItem('access_token')
-                }
             })
             .then(response => response.json())
             .then(data => {
-                if (data.error) {
-                    document.getElementById('user-data').innerHTML = '<p>' + data.error + '</p>';
+                if (data.status === 'error') {
+                    document.getElementById('user-data').innerHTML = '<p>' + data.message + '</p>';
                 } else {
                     document.getElementById('user-data').innerHTML = `
                         <p>Username: ${data.username}</p>
@@ -32,6 +30,7 @@
                         <p>Telegram User ID: ${data.telegram_user_id}</p>
                         <p>Telegram Username: ${data.telegram_username}</p>
                         <p>Referral Link: <a href="${data.referral_link}">${data.referral_link}</a></p>
+                        <p>Invited Friends Count: ${data.invited_friends_count}</p>
                     `;
                 }
             })

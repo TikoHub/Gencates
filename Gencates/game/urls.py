@@ -12,7 +12,7 @@ urlpatterns = [
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/create_user_or_login/', create_user_or_login, name='create_user_or_login'),
-    path('game/', game_page, name='game_page'),
+    path('api/game/', game_page, name='game_page'),
     path('api/user_data/', user_data, name='user_data'),
     path('landing/', TemplateView.as_view(template_name="landing.html"), name='landing'),
 
