@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Landing</title>
+</head>
+<body>
+    <h1>Welcome to GeneCats!</h1>
+    <div id="user-data">
+        <!-- Данные пользователя будут загружены здесь -->
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('/api/user_data/', {
+                method: 'GET',
+                headers: {
+                    'Authorization': 'Bearer ' + localStorage.getItem('access_token')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    document.getElementById('user-data').innerHTML = '<p>' + data.error + '</p>';
+                } else {
+                    document.getElementById('user-data').innerHTML = `
+                        <p>Username: ${data.username}</p>
+                        <p>User ID: ${data.user_id}</p>
+                        <p>Level: ${data.level}</p>
+                        <p>Coins: ${data.coins}</p>
+                        <p>Telegram User ID: ${data.telegram_user_id}</p>
+                        <p>Telegram Username: ${data.telegram_username}</p>
+                        <p>Referral Link: <a href="${data.referral_link}">${data.referral_link}</a></p>
+                    `;
+                }
+            })
+            .catch(error => console.error('Error fetching user data:', error));
+        });
+    </script>
+</body>
+</html>

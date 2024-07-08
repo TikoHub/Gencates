@@ -62,9 +62,9 @@ class UserProfile(models.Model):
     cats = models.ManyToManyField('Cat', related_name='owners')
     level = models.IntegerField(default=0)
     referral_code = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL)
+    referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='referrals')
     referrals_count = models.IntegerField(default=0)
-    tg_uid = models.CharField(max_length=50, blank=True, null=True)  # Field to store Telegram user ID
+    tg_uid = models.CharField(max_length=50, blank=True, null=True)  # Поле для хранения Telegram user ID
 
     def __str__(self):
         return self.user.username
@@ -83,19 +83,11 @@ class UserProfile(models.Model):
             (10000, {"coins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts"})
         ]
 
-        for req_friends, rewards in levels:
-            if self.referrals_count >= req_friends and self.level < req_friends:
-                self.coins += rewards["coins"]
-                self.level = req_friends
-                self.add_reward(rewards["reward"])
-                if "extra" in rewards:
-                    self.add_reward(rewards["extra"])
-                if "extra2" in rewards:
-                    self.add_reward(rewards["extra2"])
-                if "extra3" in rewards:
-                    self.add_reward(rewards["extra3"])
+        current_level = self.level
+        for level, rewards in levels:
+            if self.referrals_count >= level and self.level < level:
+                self.level = level
                 self.save()
-                break
 
     def add_reward(self, reward_name):
         reward_cat = Cat.objects.get(name=reward_name)
