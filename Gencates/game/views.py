@@ -20,9 +20,7 @@ from django.db import IntegrityError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import permission_classes
-import hashlib
-import hmac
-import time
+
 
 logger = logging.getLogger(__name__)
 TELEGRAM_BOT_TOKEN = settings.TELEGRAM_TOKEN
@@ -67,12 +65,13 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 
 
 @csrf_exempt
-@api_view(['POST'])
+@api_view(['GET', 'POST'])
 def create_user_or_login(request):
-    telegram_user_id = request.data.get('telegram_user_id')
-    username = request.data.get('username')
-    first_name = request.data.get('first_name')
-    last_name = request.data.get('last_name')
+    telegram_user_id = request.GET.get('id')
+    username = request.GET.get('username')
+    first_name = request.GET.get('first_name', '')
+    last_name = request.GET.get('last_name', '')
+    referral_code = request.GET.get('ref', '')
 
     if not telegram_user_id or not username:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
@@ -99,6 +98,24 @@ def create_user_or_login(request):
                     tg_uid=str(telegram_user_id)  # Сохраняем telegram_user_id как строку
                 )
                 status = 'User profile created'
+
+                # Если указан реферальный код, связываем пользователя с реферером
+                if referral_code:
+                    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                    user_profile.referred_by = referrer
+                    user_profile.save()
+
+                    # Увеличение уровня у реферера и добавление монет
+                    referrer.coins += 100
+                    referrer.referrals_count += 1
+                    referrer.increase_level()  # Увеличение уровня
+                    referrer.save()
+
+                    user_profile.coins += 50
+                    forest_moggy = Cat.objects.get(name="Forest Moggy")
+                    user_profile.cats.add(forest_moggy)
+                    user_profile.save()
+
             else:
                 user_profile = UserProfile.objects.create(
                     user=user,
@@ -107,17 +124,11 @@ def create_user_or_login(request):
                 )
                 status = 'User profile created with existing user'
 
+        login(request, user)
+        return Response({'status': status, 'user_profile': user_profile.id})
+
     except IntegrityError as e:
         return Response({'error': f'Error creating user profile: {e}'}, status=500)
-
-    # Генерируем JWT токен
-    refresh = RefreshToken.for_user(user)
-    return Response({
-        'status': status,
-        'user_profile': user_profile.id,
-        'refresh': str(refresh),
-        'access': str(refresh.access_token),
-    })
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
@@ -273,33 +284,6 @@ def leaderboards(request):
             'rank': current_user_rank,
         } if current_user_profile else None,
     })
-
-
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def user_data(request):
-    user = request.user
-    try:
-        user_profile = user.userprofile
-        telegram_user = user_profile.telegram_user
-        referral_link = f"{request.build_absolute_uri('/register/')}?referral_code={user_profile.referral_code}"
-
-        # Подсчет количества приглашенных друзей
-        invited_friends_count = UserProfile.objects.filter(referred_by=user_profile).count()
-
-        data = {
-            'username': user.username,
-            'user_id': user.id,
-            'level': user_profile.level,
-            'coins': user_profile.coins,
-            'telegram_user_id': telegram_user.user_id,
-            'telegram_username': telegram_user.username,
-            'referral_link': referral_link,
-            'invited_friends_count': invited_friends_count
-        }
-        return Response(data)
-    except UserProfile.DoesNotExist:
-        return Response({'error': 'User profile does not exist'}, status=404)
 
 
 @csrf_exempt
