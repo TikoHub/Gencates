@@ -303,7 +303,7 @@ def user_data(request):
 
 
 def verify_telegram_auth(auth_data):
-    bot_token = TELEGRAM_BOT_TOKEN
+    bot_token = '7326231282:AAEnRs_eL8kCeWOyUoIjeOu3bWkpta32ryU'
     secret_key = hashlib.sha256(bot_token.encode()).digest()
 
     auth_data_check_string = '\n'.join([f'{k}={v}' for k, v in sorted(auth_data.items()) if k != 'hash'])
@@ -320,8 +320,7 @@ def game_page(request):
 
     if missing_params:
         logger.error(f"Missing parameters: {', '.join(missing_params)}")
-        return JsonResponse({'status': 'error', 'message': f'Missing parameters: {", ".join(missing_params)}'},
-                            status=400)
+        return JsonResponse({'status': 'error', 'message': f'Missing parameters: {", ".join(missing_params)}'}, status=400)
 
     if verify_telegram_auth(auth_data):
         user_id = auth_data.get('id')
