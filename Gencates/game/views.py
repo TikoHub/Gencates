@@ -70,12 +70,18 @@ def create_user_or_login(request):
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
     try:
+        # Создание или получение TelegramUser
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
             defaults={'username': username}
         )
 
+        # Проверка, существует ли пользователь с данным username
+        user, created_user = User.objects.get_or_create(username=username)
+
+        # Создание или получение профиля пользователя
         user_profile, created_profile = UserProfile.objects.get_or_create(
+            user=user,
             telegram_user=telegram_user,
             defaults={'tg_uid': str(telegram_user_id)}
         )
