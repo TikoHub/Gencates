@@ -316,3 +316,15 @@ def telegram_login_callback(request):
         return redirect('/landing/')
     else:
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
+
+
+@csrf_exempt
+@api_view(['GET'])
+def check_user_session(request):
+    telegram_user_id = request.session.get('telegram_user_id')
+    username = request.session.get('username')
+
+    if telegram_user_id and username:
+        return JsonResponse({'status': 'authenticated', 'telegram_user_id': telegram_user_id, 'username': username})
+    else:
+        return JsonResponse({'status': 'not_authenticated'}, status=400)
