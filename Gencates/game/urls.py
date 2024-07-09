@@ -5,7 +5,7 @@ from django.urls import path
 from django.views.generic import TemplateView
 
 urlpatterns = [
-    path('api/game/', game_page, name='game_page'),
+    path('api/game/', game_page, name='telegram_login_callback'),
     path('landing/', TemplateView.as_view(template_name="landing.html"), name='landing'),
 
 
