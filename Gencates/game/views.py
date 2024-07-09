@@ -70,16 +70,12 @@ def create_user_or_login(request):
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
     try:
-        # Создание или получение TelegramUser
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
             defaults={'username': username}
         )
 
-        # Проверка, существует ли пользователь с данным username
         user, created_user = User.objects.get_or_create(username=username)
-
-        # Создание или получение профиля пользователя
         user_profile, created_profile = UserProfile.objects.get_or_create(
             user=user,
             telegram_user=telegram_user,
@@ -90,6 +86,11 @@ def create_user_or_login(request):
             status = 'User profile created'
         else:
             status = 'User logged in'
+
+        # Сохранение данных в сессии
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+        request.session.save()  # Обязательно сохраняем сессию
 
         return Response({'status': status, 'telegram_user_id': telegram_user_id, 'username': username})
 
@@ -257,6 +258,8 @@ def game_page(request):
     username = request.session.get('username')
 
     if not telegram_user_id or not username:
+        # Добавим логирование для отладки
+        logger.error(f"User not authenticated: telegram_user_id={telegram_user_id}, username={username}")
         return JsonResponse({'status': 'error', 'message': 'User not authenticated'}, status=400)
 
     try:
