@@ -179,3 +179,5 @@ DEMO_MODE = True
 }'''
 
 
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'  # Использование базы данных для хранения сессий
+SESSION_COOKIE_NAME = 'sessionid'  # Имя куки для сессий
