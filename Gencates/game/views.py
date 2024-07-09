@@ -2,24 +2,18 @@ from rest_framework import viewsets
 from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, TelegramUser
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
     CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer, CatyCoinSerializer
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login
-from .forms import LoginForm
 from django.conf import settings
 from django.contrib.auth.models import User
-from rest_framework.decorators import api_view
-from django.shortcuts import get_object_or_404
-import json
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from rest_framework.permissions import IsAuthenticated
 import logging
 import requests
 from django.db import IntegrityError
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import permission_classes
 import hmac
 import hashlib
 import time
@@ -171,7 +165,6 @@ def check_subscription(user_id):
     return False
 
 
-
 @api_view(['GET'])
 def get_referral_link(request):
     telegram_user_id = request.query_params.get('telegram_user_id', None)
@@ -293,7 +286,7 @@ def verify_telegram_auth(auth_data, bot_token):
 @csrf_exempt
 def telegram_login_callback(request):
     data = request.GET
-    bot_token = 'YOUR_TELEGRAM_BOT_TOKEN'
+    bot_token = settings.TELEGRAM_TOKEN
 
     if verify_telegram_auth(data, bot_token):
         telegram_user_id = data.get('id')
@@ -314,5 +307,3 @@ def telegram_login_callback(request):
         return redirect('/landing/')
     else:
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
-
-
