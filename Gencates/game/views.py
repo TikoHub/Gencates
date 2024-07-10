@@ -180,10 +180,10 @@ def get_referral_link(request):
         return Response({'error': 'Telegram user ID not provided'}, status=400)
 
     # Находим профиль пользователя по telegram_user_id
-    user_profile = get_object_or_404(UserProfile, telegram_user_id=telegram_user_id)
+    user_profile = get_object_or_404(UserProfile, telegram_user__user_id=telegram_user_id)
 
-    domain = 'https://genecats.com'
-    referral_link = f"{domain}/register?ref={user_profile.referral_code}"
+    bot_username = 'GeneCatsBot'  # замените на ваше имя бота
+    referral_link = f"https://t.me/{bot_username}?start={user_profile.telegram_user.user_id}"
     return Response({'referral_link': referral_link})
 
 
