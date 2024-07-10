@@ -110,7 +110,6 @@ def create_user_or_login(request):
 
                 # Увеличение уровня у реферера
                 referrer.referrals_count += 1
-
                 referrer.increase_level()  # Увеличение уровня
                 referrer.save()
 
