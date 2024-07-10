@@ -21,6 +21,8 @@ import hmac
 import hashlib
 import time
 
+from .utils import generate_referral_link
+
 logger = logging.getLogger(__name__)
 TELEGRAM_BOT_TOKEN = settings.TELEGRAM_TOKEN
 CHANNEL_USERNAME = '@Gene_Cats'
@@ -288,9 +290,8 @@ def game_page(request):
         request.session.save()  # Сохраняем сессию после входа
         logger.info(f"User {username} session updated and logged in")
 
-        # Вызов API для получения реферальной ссылки
-        referral_link_response = get_referral_link(request._request)
-        referral_link = referral_link_response.data.get('referral_link')
+        # Генерация реферальной ссылки
+        referral_link = generate_referral_link(user_profile)
 
         data = {
             'username': user.username,
@@ -310,8 +311,6 @@ def game_page(request):
     except UserProfile.DoesNotExist:
         logger.error(f"User profile not found: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
-
-
 
 
 
