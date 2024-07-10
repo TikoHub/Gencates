@@ -313,6 +313,8 @@ def game_page(request):
         # Генерация реферальной ссылки
         referral_link = generate_referral_link(user_profile)
 
+        friends_needed, next_level = user_profile.get_next_level_info()
+
         data = {
             'username': user.username,
             'user_id': user.id,
@@ -321,7 +323,9 @@ def game_page(request):
             'telegram_user_id': telegram_user.user_id,
             'telegram_username': telegram_user.username,
             'referral_link': referral_link,
-            'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count()
+            'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count(),
+            'friends_needed_for_next_level': friends_needed,
+            'next_level_referrals_needed': next_level
         }
         logger.info(f"Game data for user {username}: {data}")
         return JsonResponse(data)

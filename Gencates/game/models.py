@@ -61,7 +61,7 @@ class UserProfile(models.Model):
     coins = models.IntegerField(default=0)
     cats = models.ManyToManyField('Cat', related_name='owners')
     level = models.IntegerField(default=0)
-    referral_code = models.CharField(max_length=50, unique=True)
+    referral_code = models.CharField(max_length=50, unique=True)  # Изменено на строку
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='referrals')
     referrals_count = models.IntegerField(default=0)
     tg_uid = models.CharField(max_length=50, blank=True, null=True)  # Поле для хранения Telegram user ID
@@ -92,6 +92,33 @@ class UserProfile(models.Model):
     def add_reward(self, reward_name):
         reward_cat = Cat.objects.get(name=reward_name)
         self.cats.add(reward_cat)
+
+    def get_next_level_info(self):
+        levels = [
+            (1, {"coins": 1000, "reward": "Lawn tile"}),
+            (2, {"coins": 2500, "reward": "Siamese"}),
+            (5, {"coins": 5000, "reward": "Maine Coon"}),
+            (10, {"coins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
+            (25, {"coins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
+            (50, {"coins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
+            (100, {"coins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
+            (500, {"coins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
+            (2500, {"coins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
+            (10000, {"coins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts"})
+        ]
+
+        current_level = self.level
+        next_level = None
+        for level, rewards in levels:
+            if level > current_level:
+                next_level = level
+                break
+
+        if next_level is None:
+            return None, None  # Максимальный уровень достигнут
+
+        friends_needed = next_level - self.referrals_count
+        return friends_needed, next_level
 
 
 class Incubator(models.Model):
