@@ -294,33 +294,63 @@ def verify_telegram_auth(auth_data, bot_token):
     return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
 
 
+@csrf_exempt
 def telegram_login_callback(request):
+    print("Step 1: Entering telegram_login_callback")
+
     data = request.GET
     bot_token = settings.TELEGRAM_TOKEN
+    print(f"Step 2: Received data - {data}")
 
     if verify_telegram_auth(data, bot_token):
+        print("Step 3: Authentication successful")
+
         telegram_user_id = data.get('id')
         username = data.get('username')
         first_name = data.get('first_name', '')
         last_name = data.get('last_name', '')
+        ref_id = data.get('ref', None)
+        print(f"Step 4: Extracted data - telegram_user_id: {telegram_user_id}, username: {username}, ref_id: {ref_id}")
 
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
             defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
         )
+        print(f"Step 5: TelegramUser - {telegram_user}, Created: {created}")
 
         user, created = User.objects.get_or_create(username=username)
-        user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
+        print(f"Step 6: User - {user}, Created: {created}")
 
-        # Войти пользователя в систему
-        login(request, user)
+        user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
+        print(f"Step 7: UserProfile - {user_profile}, Created: {created}")
+
+        if ref_id:
+            try:
+                referrer = UserProfile.objects.get(telegram_user_id=ref_id)
+                user_profile.referred_by = referrer
+                user_profile.save()
+
+                referrer.coins += 100
+                referrer.referrals_count += 1
+                referrer.save()
+
+                user_profile.coins += 50
+                user_profile.save()
+                print("Step 8: Referral processed")
+            except UserProfile.DoesNotExist:
+                print("Step 8: Referrer does not exist")
+                pass
+
+        # Set session data
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
 
-        logger.info(f"User {username} authenticated and logged in.")
-        return redirect('/landing/')
+        # Войти пользователя в систему
+        login(request, user)
+        print("Step 9: User logged in")
+        return redirect('/api/game/')
     else:
-        logger.error("Invalid Telegram authentication data")
+        print("Step 3: Authentication failed")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
 
 
