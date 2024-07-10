@@ -71,11 +71,14 @@ def create_user_or_login(request):
     if request.method == 'POST':
         telegram_user_id = request.data.get('telegram_user_id')
         username = request.data.get('username')
+        referral_code = request.data.get('referral_code', None)  # Получение реферального кода
+
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
         username = request.GET.get('username')
+        referral_code = request.GET.get('referral_code', None)  # Получение реферального кода
 
-    print(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}")
+    print(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
 
     if not telegram_user_id or not username:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
@@ -99,6 +102,18 @@ def create_user_or_login(request):
 
         if created_profile:
             status = 'User profile created'
+            # Обработка реферального кода
+            if referral_code:
+                referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                user_profile.referred_by = referrer
+                user_profile.save()
+
+                # Увеличение уровня у реферера
+                referrer.referrals_count += 1
+
+                referrer.increase_level()  # Увеличение уровня
+                referrer.save()
+
         else:
             status = 'User logged in'
 
