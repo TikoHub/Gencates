@@ -1,5 +1,6 @@
 from rest_framework import viewsets
-from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, TelegramUser
+from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, \
+    TelegramUser
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
     CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer, CatyCoinSerializer
 from rest_framework.decorators import action, api_view, permission_classes
@@ -10,7 +11,6 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from .utils import generate_referral_link
 from rest_framework.permissions import IsAuthenticated
 import logging
 import requests
@@ -59,6 +59,44 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
         crossbreeder = self.get_object()
         crossbreeder.breed_cats()
         return Response({'status': 'cats bred'})
+
+
+@csrf_exempt
+@api_view(['POST'])
+def create_user_or_login(request):
+    telegram_user_id = request.data.get('telegram_user_id')
+    username = request.data.get('username')
+
+    if not telegram_user_id or not username:
+        return Response({'error': 'Telegram user ID and username are required'}, status=400)
+
+    try:
+        telegram_user, created = TelegramUser.objects.get_or_create(
+            user_id=telegram_user_id,
+            defaults={'username': username}
+        )
+
+        user, created_user = User.objects.get_or_create(username=username)
+        user_profile, created_profile = UserProfile.objects.get_or_create(
+            user=user,
+            telegram_user=telegram_user,
+            defaults={'tg_uid': str(telegram_user_id)}
+        )
+
+        if created_profile:
+            status = 'User profile created'
+        else:
+            status = 'User logged in'
+
+        # Сохранение данных в сессии
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+        request.session.save()  # Обязательно сохраняем сессию
+
+        return Response({'status': status, 'telegram_user_id': telegram_user_id, 'username': username})
+
+    except Exception as e:
+        return Response({'error': f'Error creating user profile: {e}'}, status=500)
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
@@ -134,42 +172,6 @@ def check_subscription(user_id):
         return status in ['member', 'administrator', 'creator']
     return False
 
-@csrf_exempt
-@api_view(['POST'])
-def create_user_or_login(request):
-    telegram_user_id = request.data.get('telegram_user_id')
-    username = request.data.get('username')
-
-    if not telegram_user_id or not username:
-        return Response({'error': 'Telegram user ID and username are required'}, status=400)
-
-    try:
-        telegram_user, created = TelegramUser.objects.get_or_create(
-            user_id=telegram_user_id,
-            defaults={'username': username}
-        )
-
-        user, created_user = User.objects.get_or_create(username=username)
-        user_profile, created_profile = UserProfile.objects.get_or_create(
-            user=user,
-            telegram_user=telegram_user,
-            defaults={'tg_uid': str(telegram_user_id)}
-        )
-
-        if created_profile:
-            status = 'User profile created'
-        else:
-            status = 'User logged in'
-
-        # Сохранение данных в сессии
-        request.session['telegram_user_id'] = telegram_user_id
-        request.session['username'] = username
-        request.session.save()  # Обязательно сохраняем сессию
-
-        return Response({'status': status, 'telegram_user_id': telegram_user_id, 'username': username})
-
-    except Exception as e:
-        return Response({'error': f'Error creating user profile: {e}'}, status=500)
 
 @api_view(['GET'])
 def get_referral_link(request):
@@ -177,9 +179,38 @@ def get_referral_link(request):
     if telegram_user_id is None:
         return Response({'error': 'Telegram user ID not provided'}, status=400)
 
+    # Находим профиль пользователя по telegram_user_id
     user_profile = get_object_or_404(UserProfile, telegram_user_id=telegram_user_id)
-    referral_link = generate_referral_link(user_profile)
+
+    domain = 'https://genecats.com'
+    referral_link = f"{domain}/register?ref={user_profile.referral_code}"
     return Response({'referral_link': referral_link})
+
+
+@api_view(['POST'])
+def register_with_referral(request):
+    referral_code = request.data.get('referral_code')
+    user = request.user
+    if not user.is_authenticated or not referral_code:
+        return Response({'error': 'Invalid request'}, status=400)
+
+    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+    user_profile = user.userprofile
+    user_profile.referred_by = referrer
+    user_profile.save()
+
+    # Увеличение уровня у реферера и добавление монет
+    referrer.coins += 100
+    referrer.referrals_count += 1
+    referrer.increase_level()  # Увеличение уровня
+    referrer.save()
+
+    user_profile.coins += 50
+    forest_moggy = Cat.objects.get(name="Forest Moggy")
+    user_profile.cats.add(forest_moggy)
+    user_profile.save()
+
+    return Response({'status': 'User registered with referral'})
 
 
 @api_view(['GET'])
@@ -227,10 +258,9 @@ def game_page(request):
     telegram_user_id = request.session.get('telegram_user_id')
     username = request.session.get('username')
 
-    logger.info(f"Game page accessed by: telegram_user_id = {telegram_user_id}, username = {username}")
-
     if not telegram_user_id or not username:
-        logger.warning("User not authenticated: session data missing.")
+        # Добавим логирование для отладки
+        logger.error(f"User not authenticated: telegram_user_id={telegram_user_id}, username={username}")
         return JsonResponse({'status': 'error', 'message': 'User not authenticated'}, status=400)
 
     try:
@@ -250,74 +280,11 @@ def game_page(request):
             'referral_link': referral_link,
             'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count()
         }
-        logger.info(f"User {username} successfully authenticated and data retrieved.")
         return JsonResponse(data)
     except TelegramUser.DoesNotExist:
-        logger.error(f"Telegram user not found: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'Telegram user not found'}, status=400)
     except UserProfile.DoesNotExist:
-        logger.error(f"User profile not found for telegram user: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
-
-
-@csrf_exempt
-def telegram_login_callback(request):
-    print("Step 1: Entering telegram_login_callback")
-
-    data = request.GET
-    bot_token = settings.TELEGRAM_TOKEN
-    print(f"Step 2: Received data - {data}")
-
-    if verify_telegram_auth(data, bot_token):
-        print("Step 3: Authentication successful")
-
-        telegram_user_id = data.get('id')
-        username = data.get('username')
-        first_name = data.get('first_name', '')
-        last_name = data.get('last_name', '')
-        ref_id = data.get('ref', None)
-        print(f"Step 4: Extracted data - telegram_user_id: {telegram_user_id}, username: {username}, ref_id: {ref_id}")
-
-        telegram_user, created = TelegramUser.objects.get_or_create(
-            user_id=telegram_user_id,
-            defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
-        )
-        print(f"Step 5: TelegramUser - {telegram_user}, Created: {created}")
-
-        user, created = User.objects.get_or_create(username=username)
-        print(f"Step 6: User - {user}, Created: {created}")
-
-        user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
-        print(f"Step 7: UserProfile - {user_profile}, Created: {created}")
-
-        if ref_id:
-            try:
-                referrer = UserProfile.objects.get(telegram_user_id=ref_id)
-                user_profile.referred_by = referrer
-                user_profile.save()
-
-                referrer.coins += 100
-                referrer.referrals_count += 1
-                referrer.save()
-
-                user_profile.coins += 50
-                user_profile.save()
-                print("Step 8: Referral processed")
-            except UserProfile.DoesNotExist:
-                print("Step 8: Referrer does not exist")
-                pass
-
-        # Set session data
-        request.session['telegram_user_id'] = telegram_user_id
-        request.session['username'] = username
-
-        # Войти пользователя в систему
-        login(request, user)
-        print("Step 9: User logged in")
-        return redirect('/api/game/')
-    else:
-        print("Step 3: Authentication failed")
-        return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
 
 
 def verify_telegram_auth(auth_data, bot_token):
@@ -325,5 +292,36 @@ def verify_telegram_auth(auth_data, bot_token):
     auth_data_check_string = '\n'.join([f'{k}={v}' for k, v in sorted(auth_data.items()) if k != 'hash'])
     hash_value = hmac.new(secret_key, auth_data_check_string.encode(), hashlib.sha256).hexdigest()
     return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
+
+
+def telegram_login_callback(request):
+    data = request.GET
+    bot_token = settings.TELEGRAM_TOKEN
+
+    if verify_telegram_auth(data, bot_token):
+        telegram_user_id = data.get('id')
+        username = data.get('username')
+        first_name = data.get('first_name', '')
+        last_name = data.get('last_name', '')
+
+        telegram_user, created = TelegramUser.objects.get_or_create(
+            user_id=telegram_user_id,
+            defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
+        )
+
+        user, created = User.objects.get_or_create(username=username)
+        user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
+
+        # Войти пользователя в систему
+        login(request, user)
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+
+        logger.info(f"User {username} authenticated and logged in.")
+        return redirect('/landing/')
+    else:
+        logger.error("Invalid Telegram authentication data")
+        return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
+
 
 
