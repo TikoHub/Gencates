@@ -64,49 +64,65 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 
 
 @csrf_exempt
-@api_view(['POST'])
+@api_view(['POST', 'GET'])
 def create_user_or_login(request):
-    telegram_user_id = request.data.get('telegram_user_id')
-    username = request.data.get('username')
+    if request.method == 'POST':
+        telegram_user_id = request.data.get('telegram_user_id')
+        username = request.data.get('username')
 
-    print(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}")
+        print(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}")
 
-    if not telegram_user_id or not username:
-        return Response({'error': 'Telegram user ID and username are required'}, status=400)
+        if not telegram_user_id or not username:
+            return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
-    try:
-        telegram_user, created = TelegramUser.objects.get_or_create(
-            user_id=telegram_user_id,
-            defaults={'username': username}
-        )
-        print(f"TelegramUser - {telegram_user.username}, Created: {created}")
+        try:
+            telegram_user, created = TelegramUser.objects.get_or_create(
+                user_id=telegram_user_id,
+                defaults={'username': username}
+            )
+            print(f"TelegramUser - {telegram_user.username}, Created: {created}")
 
-        user, created_user = User.objects.get_or_create(username=username)
-        print(f"User - {user.username}, Created: {created_user}")
+            user, created_user = User.objects.get_or_create(username=username)
+            print(f"User - {user.username}, Created: {created_user}")
 
-        user_profile, created_profile = UserProfile.objects.get_or_create(
-            user=user,
-            telegram_user=telegram_user,
-            defaults={'tg_uid': str(telegram_user_id)}
-        )
-        print(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
+            user_profile, created_profile = UserProfile.objects.get_or_create(
+                user=user,
+                telegram_user=telegram_user,
+                defaults={'tg_uid': str(telegram_user_id)}
+            )
+            print(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
 
-        if created_profile:
-            status = 'User profile created'
-        else:
-            status = 'User logged in'
+            if created_profile:
+                status = 'User profile created'
+            else:
+                status = 'User logged in'
 
-        # Сохранение данных в сессии
-        request.session['telegram_user_id'] = telegram_user_id
-        request.session['username'] = username
-        request.session.save()  # Обязательно сохраняем сессию
+            # Сохранение данных в сессии
+            request.session['telegram_user_id'] = telegram_user_id
+            request.session['username'] = username
+            request.session.save()  # Обязательно сохраняем сессию
 
-        print(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
-        return redirect('/api/game')
+            print(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
+            return redirect('/api/game')
 
-    except Exception as e:
-        print(f"Error creating user profile: {e}")
-        return Response({'error': f'Error creating user profile: {e}'}, status=500)
+        except Exception as e:
+            print(f"Error creating user profile: {e}")
+            return Response({'error': f'Error creating user profile: {e}'}, status=500)
+
+    elif request.method == 'GET':
+        telegram_user_id = request.session.get('telegram_user_id')
+        username = request.session.get('username')
+
+        print(f"Received data from session - telegram_user_id: {telegram_user_id}, username: {username}")
+
+        if not telegram_user_id or not username:
+            return Response({'error': 'Session data missing. Please login again.'}, status=400)
+
+        # Здесь вы можете добавить логику для обработки GET-запроса, если это необходимо
+        return Response({'message': 'User data retrieved successfully', 'telegram_user_id': telegram_user_id, 'username': username}, status=200)
+
+    else:
+        return Response({'error': 'Invalid request method'}, status=405)
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
