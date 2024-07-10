@@ -14,7 +14,7 @@ from aiogram.types import Message
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, LoginUrl
 
 TOKEN = '7298581946:AAFRLW1W3YIk4lOOT6EHqWtkaR62yT7_iTA'
-DOMAIN = 'https://www.genecats.com'  # Убедитесь, что этот домен настроен у BotFather
+DOMAIN = 'https://genecats.com'  # Убедитесь, что этот домен настроен у BotFather
 
 dp = Dispatcher()
 

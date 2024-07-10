@@ -257,9 +257,10 @@ def game_page(request):
     telegram_user_id = request.session.get('telegram_user_id')
     username = request.session.get('username')
 
+    logger.info(f"Game page accessed by: telegram_user_id = {telegram_user_id}, username = {username}")
+
     if not telegram_user_id or not username:
-        # Добавим логирование для отладки
-        logger.error(f"User not authenticated: telegram_user_id={telegram_user_id}, username={username}")
+        logger.warning("User not authenticated: session data missing.")
         return JsonResponse({'status': 'error', 'message': 'User not authenticated'}, status=400)
 
     try:
@@ -279,10 +280,13 @@ def game_page(request):
             'referral_link': referral_link,
             'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count()
         }
+        logger.info(f"User {username} successfully authenticated and data retrieved.")
         return JsonResponse(data)
     except TelegramUser.DoesNotExist:
+        logger.error(f"Telegram user not found: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'Telegram user not found'}, status=400)
     except UserProfile.DoesNotExist:
+        logger.error(f"User profile not found for telegram user: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
 
 
@@ -313,9 +317,15 @@ def telegram_login_callback(request):
 
         # Войти пользователя в систему
         login(request, user)
-        return redirect('/landing/')
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+
+        logger.info(f"User {username} authenticated and logged in. Redirecting to game page.")
+        return redirect('/api/game/')
     else:
+        logger.error("Invalid Telegram authentication data")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
+
 
 
 @csrf_exempt
