@@ -11,12 +11,9 @@ from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.enums import ParseMode
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, LoginUrl
 
-from django.conf import settings
-from django.contrib.sessions.backends.db import SessionStore
-
-TOKEN = settings.TELEGRAM_TOKEN
+TOKEN = '7298581946:AAFRLW1W3YIk4lOOT6EHqWtkaR62yT7_iTA'
 DOMAIN = 'https://www.genecats.com'  # Убедитесь, что этот домен настроен у BotFather
 
 dp = Dispatcher()
@@ -26,13 +23,13 @@ async def command_start_handler(message: Message) -> None:
     username = message.from_user.username
     telegram_user_id = message.from_user.id
     greeting_text = f"Hello, @{username}! Welcome to GeneCats."
-    web_app_url = f'{DOMAIN}/api/game'
+    login_url = f'{DOMAIN}/api/telegram_login_callback'
     markup = InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
                     text='Launch GeneCats',
-                    web_app=WebAppInfo(url=web_app_url),
+                    login_url=LoginUrl(url=login_url),
                 )
             ]
         ]
@@ -57,18 +54,18 @@ async def command_secret_handler(message: Message) -> None:
 
 @dp.message(Command(commands=['check']))
 async def command_check_handler(message: Message) -> None:
-    check_url = f'{DOMAIN}/api/check_user_session'
+    check_url = f'{DOMAIN}/api/check_user_session/'
     markup = InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text='Check Authentication',
+                    text='Check User Session',
                     web_app=WebAppInfo(url=check_url),
                 )
             ]
         ]
     )
-    await message.answer("Check your authentication status:", reply_markup=markup)
+    await message.answer("Check user session:", reply_markup=markup)
 
 async def save_user_data(telegram_user_id, username):
     url = f'{DOMAIN}/api/create_user_or_login/'
