@@ -61,7 +61,7 @@ class UserProfile(models.Model):
     coins = models.IntegerField(default=0)
     cats = models.ManyToManyField('Cat', related_name='owners')
     level = models.IntegerField(default=0)
-    referral_code = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    referral_code = models.CharField(max_length=50, unique=True)
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='referrals')
     referrals_count = models.IntegerField(default=0)
     tg_uid = models.CharField(max_length=50, blank=True, null=True)  # Поле для хранения Telegram user ID

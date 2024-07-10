@@ -96,7 +96,7 @@ def create_user_or_login(request):
         user_profile, created_profile = UserProfile.objects.get_or_create(
             user=user,
             telegram_user=telegram_user,
-            defaults={'tg_uid': str(telegram_user_id)}
+            defaults={'tg_uid': str(telegram_user_id), 'referral_code': str(telegram_user_id)}
         )
         print(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
 
