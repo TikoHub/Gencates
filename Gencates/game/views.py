@@ -1,3 +1,5 @@
+import asyncio
+
 from rest_framework import viewsets
 from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, \
     TelegramUser
@@ -298,63 +300,26 @@ def game_page(request):
 
 
 @csrf_exempt
-def telegram_login_callback(request):
-    print("Step 1: Entering telegram_login_callback")
-
+def telegram_login(request):
     data = request.GET
     bot_token = settings.TELEGRAM_TOKEN
-    print(f"Step 2: Received data - {data}")
 
     if verify_telegram_auth(data, bot_token):
-        print("Step 3: Authentication successful")
-
         telegram_user_id = data.get('id')
         username = data.get('username')
         first_name = data.get('first_name', '')
         last_name = data.get('last_name', '')
-        ref_id = data.get('ref', None)
-        print(f"Step 4: Extracted data - telegram_user_id: {telegram_user_id}, username: {username}, ref_id: {ref_id}")
 
-        telegram_user, created = TelegramUser.objects.get_or_create(
-            user_id=telegram_user_id,
-            defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
-        )
-        print(f"Step 5: TelegramUser - {telegram_user}, Created: {created}")
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        user, status = loop.run_until_complete(create_user_or_login(telegram_user_id, username, first_name, last_name))
 
-        user, created = User.objects.get_or_create(username=username)
-        print(f"Step 6: User - {user}, Created: {created}")
-
-        user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
-        print(f"Step 7: UserProfile - {user_profile}, Created: {created}")
-
-        if ref_id and not user_profile.referred_by:
-            try:
-                referrer = UserProfile.objects.get(telegram_user__user_id=ref_id)
-                user_profile.referred_by = referrer
-                user_profile.save()
-
-                referrer.coins += 100
-                referrer.referrals_count += 1
-                referrer.save()
-
-                user_profile.coins += 50
-                user_profile.save()
-                print("Step 8: Referral processed")
-            except UserProfile.DoesNotExist:
-                print("Step 8: Referrer does not exist")
-                pass
-
-        # Set session data
+        login(request, user)
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
-        request.session.save()  # Обязательно сохраняем сессию
 
-        # Войти пользователя в систему
-        login(request, user)
-        print("Step 9: User logged in")
-        return redirect('/api/game/')
+        return redirect('/api/game')
     else:
-        print("Step 3: Authentication failed")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
 
 
