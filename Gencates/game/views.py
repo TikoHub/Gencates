@@ -134,6 +134,42 @@ def check_subscription(user_id):
         return status in ['member', 'administrator', 'creator']
     return False
 
+@csrf_exempt
+@api_view(['POST'])
+def create_user_or_login(request):
+    telegram_user_id = request.data.get('telegram_user_id')
+    username = request.data.get('username')
+
+    if not telegram_user_id or not username:
+        return Response({'error': 'Telegram user ID and username are required'}, status=400)
+
+    try:
+        telegram_user, created = TelegramUser.objects.get_or_create(
+            user_id=telegram_user_id,
+            defaults={'username': username}
+        )
+
+        user, created_user = User.objects.get_or_create(username=username)
+        user_profile, created_profile = UserProfile.objects.get_or_create(
+            user=user,
+            telegram_user=telegram_user,
+            defaults={'tg_uid': str(telegram_user_id)}
+        )
+
+        if created_profile:
+            status = 'User profile created'
+        else:
+            status = 'User logged in'
+
+        # Сохранение данных в сессии
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+        request.session.save()  # Обязательно сохраняем сессию
+
+        return Response({'status': status, 'telegram_user_id': telegram_user_id, 'username': username})
+
+    except Exception as e:
+        return Response({'error': f'Error creating user profile: {e}'}, status=500)
 
 @api_view(['GET'])
 def get_referral_link(request):
@@ -270,6 +306,10 @@ def telegram_login_callback(request):
             except UserProfile.DoesNotExist:
                 print("Step 8: Referrer does not exist")
                 pass
+
+        # Set session data
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
 
         # Войти пользователя в систему
         login(request, user)
