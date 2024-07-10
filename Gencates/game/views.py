@@ -258,8 +258,9 @@ def game_page(request):
     telegram_user_id = request.session.get('telegram_user_id')
     username = request.session.get('username')
 
+    logger.info(f"Checking session: telegram_user_id={telegram_user_id}, username={username}")
+
     if not telegram_user_id or not username:
-        # Добавим логирование для отладки
         logger.error(f"User not authenticated: telegram_user_id={telegram_user_id}, username={username}")
         return JsonResponse({'status': 'error', 'message': 'User not authenticated'}, status=400)
 
@@ -268,7 +269,11 @@ def game_page(request):
         user_profile = UserProfile.objects.get(telegram_user=telegram_user)
         user = user_profile.user
 
+        # Повторный вход пользователя для обновления сессии
         login(request, user)
+        request.session.save()  # Сохраняем сессию после входа
+        logger.info(f"User {username} session updated and logged in")
+
         referral_link = f"{request.build_absolute_uri('/register/')}?referral_code={user_profile.referral_code}"
         data = {
             'username': user.username,
@@ -280,11 +285,16 @@ def game_page(request):
             'referral_link': referral_link,
             'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count()
         }
+        logger.info(f"Game data for user {username}: {data}")
         return JsonResponse(data)
     except TelegramUser.DoesNotExist:
+        logger.error(f"Telegram user not found: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'Telegram user not found'}, status=400)
     except UserProfile.DoesNotExist:
+        logger.error(f"User profile not found: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
+
+
 
 
 @csrf_exempt
@@ -337,6 +347,7 @@ def telegram_login_callback(request):
         # Set session data
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
+        request.session.save()  # Обязательно сохраняем сессию
 
         # Войти пользователя в систему
         login(request, user)
@@ -345,6 +356,7 @@ def telegram_login_callback(request):
     else:
         print("Step 3: Authentication failed")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
+
 
 def verify_telegram_auth(auth_data, bot_token):
     secret_key = hashlib.sha256(bot_token.encode()).digest()
