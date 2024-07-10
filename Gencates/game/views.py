@@ -287,13 +287,6 @@ def game_page(request):
         return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
 
 
-def verify_telegram_auth(auth_data, bot_token):
-    secret_key = hashlib.sha256(bot_token.encode()).digest()
-    auth_data_check_string = '\n'.join([f'{k}={v}' for k, v in sorted(auth_data.items()) if k != 'hash'])
-    hash_value = hmac.new(secret_key, auth_data_check_string.encode(), hashlib.sha256).hexdigest()
-    return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
-
-
 @csrf_exempt
 def telegram_login_callback(request):
     print("Step 1: Entering telegram_login_callback")
@@ -324,9 +317,9 @@ def telegram_login_callback(request):
         user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
         print(f"Step 7: UserProfile - {user_profile}, Created: {created}")
 
-        if ref_id:
+        if ref_id and not user_profile.referred_by:
             try:
-                referrer = UserProfile.objects.get(telegram_user_id=ref_id)
+                referrer = UserProfile.objects.get(telegram_user__user_id=ref_id)
                 user_profile.referred_by = referrer
                 user_profile.save()
 
@@ -352,6 +345,14 @@ def telegram_login_callback(request):
     else:
         print("Step 3: Authentication failed")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
+
+def verify_telegram_auth(auth_data, bot_token):
+    secret_key = hashlib.sha256(bot_token.encode()).digest()
+    auth_data_check_string = '\n'.join([f'{k}={v}' for k, v in sorted(auth_data.items()) if k != 'hash'])
+    hash_value = hmac.new(secret_key, auth_data_check_string.encode(), hashlib.sha256).hexdigest()
+    return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
+
+
 
 
 
