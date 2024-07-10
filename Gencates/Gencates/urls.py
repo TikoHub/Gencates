@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from game.views import CatViewSet, UserProfileViewSet, IncubatorViewSet, StorageViewSet, CatyCoinViewSet, \
-    CrossbreederViewSet, IncomeRoomViewSet, HibernationRoomViewSet, get_referral_link, register_with_referral
+    CrossbreederViewSet, IncomeRoomViewSet, HibernationRoomViewSet
 
 router = DefaultRouter()
 router.register(r'cats', CatViewSet)
@@ -19,7 +19,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
     path('', include('game.urls')),
-    path('api/get_referral_link/', get_referral_link),
-    path('api/register_with_referral/', register_with_referral),
 
 ]
