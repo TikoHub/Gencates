@@ -10,6 +10,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from .utils import generate_referral_link
 from rest_framework.permissions import IsAuthenticated
 import logging
 import requests
@@ -178,12 +179,10 @@ def get_referral_link(request):
     if telegram_user_id is None:
         return Response({'error': 'Telegram user ID not provided'}, status=400)
 
-    # Находим профиль пользователя по telegram_user_id
     user_profile = get_object_or_404(UserProfile, telegram_user_id=telegram_user_id)
-
-    domain = 'https://genecats.com'
-    referral_link = f"{domain}/register?ref={user_profile.referral_code}"
+    referral_link = generate_referral_link(user_profile)
     return Response({'referral_link': referral_link})
+
 
 
 @api_view(['POST'])
@@ -306,6 +305,7 @@ def telegram_login_callback(request):
         username = data.get('username')
         first_name = data.get('first_name', '')
         last_name = data.get('last_name', '')
+        ref_id = data.get('ref', None)
 
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
@@ -315,17 +315,26 @@ def telegram_login_callback(request):
         user, created = User.objects.get_or_create(username=username)
         user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
 
+        if ref_id:
+            try:
+                referrer = UserProfile.objects.get(telegram_user_id=ref_id)
+                user_profile.referred_by = referrer
+                user_profile.save()
+
+                referrer.coins += 100
+                referrer.referrals_count += 1
+                referrer.save()
+
+                user_profile.coins += 50
+                user_profile.save()
+            except UserProfile.DoesNotExist:
+                pass
+
         # Войти пользователя в систему
         login(request, user)
-        request.session['telegram_user_id'] = telegram_user_id
-        request.session['username'] = username
-
-        logger.info(f"User {username} authenticated and logged in. Redirecting to game page.")
         return redirect('/api/game/')
     else:
-        logger.error("Invalid Telegram authentication data")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
-
 
 
 @csrf_exempt
