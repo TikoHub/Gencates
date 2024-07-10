@@ -69,6 +69,8 @@ def create_user_or_login(request):
     telegram_user_id = request.data.get('telegram_user_id')
     username = request.data.get('username')
 
+    print(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}")
+
     if not telegram_user_id or not username:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
 
@@ -77,13 +79,17 @@ def create_user_or_login(request):
             user_id=telegram_user_id,
             defaults={'username': username}
         )
+        print(f"TelegramUser - {telegram_user.username}, Created: {created}")
 
         user, created_user = User.objects.get_or_create(username=username)
+        print(f"User - {user.username}, Created: {created_user}")
+
         user_profile, created_profile = UserProfile.objects.get_or_create(
             user=user,
             telegram_user=telegram_user,
             defaults={'tg_uid': str(telegram_user_id)}
         )
+        print(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
 
         if created_profile:
             status = 'User profile created'
@@ -95,9 +101,11 @@ def create_user_or_login(request):
         request.session['username'] = username
         request.session.save()  # Обязательно сохраняем сессию
 
-        return Response({'status': status, 'telegram_user_id': telegram_user_id, 'username': username})
+        print(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
+        return redirect('/api/game')
 
     except Exception as e:
+        print(f"Error creating user profile: {e}")
         return Response({'error': f'Error creating user profile: {e}'}, status=500)
 
 
