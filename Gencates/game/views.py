@@ -365,6 +365,50 @@ def verify_telegram_auth(auth_data, bot_token):
     return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
 
 
+@csrf_exempt
+@api_view(['POST'])
+def webapp_login_callback(request):
+    data = request.data
+    bot_token = settings.TELEGRAM_TOKEN
+
+    if verify_telegram_auth(data, bot_token):
+        telegram_user_id = data.get('id')
+        username = data.get('username')
+        first_name = data.get('first_name', '')
+        last_name = data.get('last_name', '')
+        ref_id = data.get('ref', None)
+
+        telegram_user, created = TelegramUser.objects.get_or_create(
+            user_id=telegram_user_id,
+            defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
+        )
+
+        user, created = User.objects.get_or_create(username=username)
+        user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
+
+        if ref_id:
+            referrer = UserProfile.objects.filter(telegram_user__user_id=ref_id).first()
+            if referrer:
+                user_profile.referred_by = referrer
+                referrer.coins += 100
+                referrer.referrals_count += 1
+                referrer.increase_level()
+                referrer.save()
+
+                user_profile.coins += 50
+                forest_moggy = Cat.objects.get(name="Forest Moggy")
+                user_profile.cats.add(forest_moggy)
+                user_profile.save()
+
+        login(request, user)
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+
+        logger.info(f"User {username} authenticated and logged in.")
+        return JsonResponse({'status': 'success', 'message': 'User logged in successfully.'})
+    else:
+        logger.error("Invalid Telegram authentication data")
+        return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
 
 
 
