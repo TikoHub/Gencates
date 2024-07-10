@@ -368,23 +368,33 @@ def verify_telegram_auth(auth_data, bot_token):
 @csrf_exempt
 @api_view(['POST'])
 def webapp_login_callback(request):
+    logger.info("Step 1: Entering webapp_login_callback")
     data = request.data
+    logger.info(f"Step 2: Received data - {data}")
+
     bot_token = settings.TELEGRAM_TOKEN
 
     if verify_telegram_auth(data, bot_token):
+        logger.info("Step 3: Authentication successful")
         telegram_user_id = data.get('id')
         username = data.get('username')
         first_name = data.get('first_name', '')
         last_name = data.get('last_name', '')
         ref_id = data.get('ref', None)
 
+        logger.info(f"Step 4: Extracted data - telegram_user_id: {telegram_user_id}, username: {username}, ref_id: {ref_id}")
+
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
             defaults={'username': username, 'first_name': first_name, 'last_name': last_name}
         )
+        logger.info(f"Step 5: TelegramUser - {telegram_user}, Created: {created}")
 
         user, created = User.objects.get_or_create(username=username)
+        logger.info(f"Step 6: User - {user}, Created: {created}")
+
         user_profile, created = UserProfile.objects.get_or_create(user=user, telegram_user=telegram_user)
+        logger.info(f"Step 7: UserProfile - {user_profile}, Created: {created}")
 
         if ref_id:
             referrer = UserProfile.objects.filter(telegram_user__user_id=ref_id).first()
@@ -399,13 +409,14 @@ def webapp_login_callback(request):
                 forest_moggy = Cat.objects.get(name="Forest Moggy")
                 user_profile.cats.add(forest_moggy)
                 user_profile.save()
+                logger.info(f"Step 8: Referral processed for referrer - {referrer}")
 
         login(request, user)
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
 
-        logger.info(f"User {username} authenticated and logged in.")
-        return JsonResponse({'status': 'success', 'message': 'User logged in successfully.'})
+        logger.info("Step 9: User logged in")
+        return redirect('/api/game/')
     else:
         logger.error("Invalid Telegram authentication data")
         return JsonResponse({'error': 'Invalid Telegram authentication data'}, status=400)
