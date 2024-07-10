@@ -189,8 +189,8 @@ def check_subscription(user_id):
 
 @api_view(['GET'])
 def get_referral_link(request):
-    telegram_user_id = request.query_params.get('telegram_user_id', None)
-    if telegram_user_id is None:
+    telegram_user_id = request.query_params.get('telegram_user_id') or request.GET.get('telegram_user_id')
+    if not telegram_user_id:
         return Response({'error': 'Telegram user ID not provided'}, status=400)
 
     # Находим профиль пользователя по telegram_user_id
@@ -288,7 +288,10 @@ def game_page(request):
         request.session.save()  # Сохраняем сессию после входа
         logger.info(f"User {username} session updated and logged in")
 
-        referral_link = f"{request.build_absolute_uri('/register/')}?referral_code={user_profile.referral_code}"
+        # Вызов API для получения реферальной ссылки
+        referral_link_response = get_referral_link(request._request)
+        referral_link = referral_link_response.data.get('referral_link')
+
         data = {
             'username': user.username,
             'user_id': user.id,
@@ -307,6 +310,7 @@ def game_page(request):
     except UserProfile.DoesNotExist:
         logger.error(f"User profile not found: {telegram_user_id}")
         return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
+
 
 
 
