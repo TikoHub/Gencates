@@ -20,6 +20,8 @@ router.register(r'catycoins', CatyCoinViewSet)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
+    path('api/', include('game.urls')),
+
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/create_user_or_login/', create_user_or_login, name='create_user_or_login'),

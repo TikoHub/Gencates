@@ -1,8 +1,6 @@
 import asyncio
 
 from rest_framework import viewsets
-from rest_framework_simplejwt.tokens import RefreshToken
-
 from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, \
     TelegramUser
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
@@ -73,12 +71,18 @@ def create_user_or_login(request):
     if request.method == 'POST':
         telegram_user_id = request.data.get('telegram_user_id')
         username = request.data.get('username')
-        referral_code = request.data.get('referral_code', None)
+        referral_code = request.data.get('referral_code', None)  # Получение реферального кода
 
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
         username = request.GET.get('username')
-        referral_code = request.GET.get('referral_code', None)
+        referral_code = request.GET.get('referral_code', None)  # Получение реферального кода
+
+    try:
+        logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
+    except OSError as e:
+        logger.error(f"Error logging received data: {e}")
+        return Response({'error': 'Internal server error while logging data'}, status=500)
 
     if not telegram_user_id or not username:
         return Response({'error': 'Telegram user ID and username are required'}, status=400)
@@ -88,45 +92,46 @@ def create_user_or_login(request):
             user_id=telegram_user_id,
             defaults={'username': username}
         )
+        logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
 
         user, created_user = User.objects.get_or_create(username=username)
+        logger.info(f"User - {user.username}, Created: {created_user}")
+
         user_profile, created_profile = UserProfile.objects.get_or_create(
             user=user,
             telegram_user=telegram_user,
-            defaults={'tg_uid': str(telegram_user_id)}
+            defaults={'tg_uid': str(telegram_user_id), 'referral_code': str(telegram_user_id)}
         )
-
-        if created_profile and referral_code:
-            referrer = get_object_or_404(UserProfile, referral_code=referral_code)
-            user_profile.referred_by = referrer
-            user_profile.save()
-            referrer.referrals_count += 1
-            referrer.increase_level()
-            referrer.save()
+        logger.info(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
 
         if created_profile:
             status = 'User profile created'
+            # Обработка реферального кода
+            if referral_code:
+                try:
+                    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                    user_profile.referred_by = referrer
+                    user_profile.save()
+
+                    # Увеличение уровня у реферера
+                    referrer.referrals_count += 1
+                    referrer.increase_level()  # Увеличение уровня
+                    referrer.save()
+                except Exception as e:
+                    logger.error(f"Error processing referral code: {e}")
         else:
             status = 'User logged in'
 
-        # Аутентификация пользователя
-        user.backend = 'django.contrib.auth.backends.ModelBackend'
-        login(request, user)
+        # Сохранение данных в сессии
+        request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username
+        request.session.save()  # Обязательно сохраняем сессию
 
-        # Генерация JWT токена
-        refresh = RefreshToken.for_user(user)
-        access_token = str(refresh.access_token)
-        refresh_token = str(refresh)
-
-        response_data = {
-            'access_token': access_token,
-            'refresh_token': refresh_token,
-            'status': status
-        }
-
-        return JsonResponse(response_data)
+        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
+        return redirect('/api/game')
 
     except Exception as e:
+        logger.error(f"Error creating user profile: {e}")
         return Response({'error': f'Error creating user profile: {e}'}, status=500)
 
 
