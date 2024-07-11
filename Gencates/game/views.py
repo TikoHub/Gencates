@@ -369,4 +369,6 @@ def verify_telegram_auth(auth_data, bot_token):
     return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
 
 
+def index(request):
+    return render(request, 'index.html')
 

@@ -1,0 +1,39 @@
+# Python-specific ignores
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django-specific ignores
+*.log
+*.pot
+*.pyc
+*.pyo
+*.sqlite3
+db.sqlite3
+
+# Ignore env
+.env
+venv/
+.venv/
+
+# Node-specific ignores
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Ignore build files
+build/
+dist/
+*.js.map
+
+# Ignore static files
+static/
+
+# Ignore local settings
+settings_local.py
+
+# Ignore MacOS-specific files
+.DS_Store
+
+# Ignore VSCode settings
+.vscode/
