@@ -4,7 +4,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
 from game.views import CatViewSet, UserProfileViewSet, IncubatorViewSet, StorageViewSet, CatyCoinViewSet, \
-    CrossbreederViewSet, IncomeRoomViewSet, HibernationRoomViewSet
+    CrossbreederViewSet, IncomeRoomViewSet, HibernationRoomViewSet, index
 
 router = DefaultRouter()
 router.register(r'cats', CatViewSet)
@@ -20,6 +20,7 @@ router.register(r'catycoins', CatyCoinViewSet)
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
-    path('', include('game.urls')),
+    path('api/', include('game.urls')),
+    path('', index, name='index'),
 
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
