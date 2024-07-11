@@ -16,11 +16,12 @@ router.register(r'income_rooms', IncomeRoomViewSet)
 router.register(r'hibernation_rooms', HibernationRoomViewSet)
 router.register(r'catycoins', CatyCoinViewSet)
 
-
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
     path('api/', include('game.urls')),
     path('', index, name='index'),
+]
 
-] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
