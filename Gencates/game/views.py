@@ -294,25 +294,19 @@ def game_page(request):
     telegram_user_id = request.session.get('telegram_user_id')
     username = request.session.get('username')
 
-    logger.info(f"Checking session: telegram_user_id={telegram_user_id}, username={username}")
-
     if not telegram_user_id or not username:
-        logger.error(f"User not authenticated: telegram_user_id={telegram_user_id}, username={username}")
-        return JsonResponse({'status': 'error', 'message': 'User not authenticated'}, status=400)
+        return render(request, 'index.html')  # Рендерим HTML-шаблон
 
     try:
         telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
         user_profile = UserProfile.objects.get(telegram_user=telegram_user)
         user = user_profile.user
 
-        # Повторный вход пользователя для обновления сессии
         login(request, user)
-        request.session.save()  # Сохраняем сессию после входа
-        logger.info(f"User {username} session updated and logged in")
+        request.session.save()
 
-        # Генерация реферальной ссылки
+        # Генерация реферальной ссылки и прочих данных
         referral_link = generate_referral_link(user_profile)
-
         friends_needed, next_level = user_profile.get_next_level_info()
 
         data = {
@@ -327,14 +321,13 @@ def game_page(request):
             'friends_needed_for_next_level': friends_needed,
             'next_level_referrals_needed': next_level
         }
-        logger.info(f"Game data for user {username}: {data}")
-        return JsonResponse(data)
+
+        return render(request, 'index.html', {'data': data})  # Рендерим HTML-шаблон и передаем данные
+
     except TelegramUser.DoesNotExist:
-        logger.error(f"Telegram user not found: {telegram_user_id}")
-        return JsonResponse({'status': 'error', 'message': 'Telegram user not found'}, status=400)
+        return render(request, 'index.html')
     except UserProfile.DoesNotExist:
-        logger.error(f"User profile not found: {telegram_user_id}")
-        return JsonResponse({'status': 'error', 'message': 'User profile not found'}, status=400)
+        return render(request, 'index.html')
 
 
 
