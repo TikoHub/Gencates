@@ -1,10 +1,11 @@
 import asyncio
+import json
 
 from rest_framework import viewsets
-from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, \
+from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, \
     TelegramUser
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
-    CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer, CatyCoinSerializer
+    CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from django.shortcuts import render, redirect, get_object_or_404
@@ -20,12 +21,14 @@ from django.db import IntegrityError
 import hmac
 import hashlib
 import time
+from django.contrib.auth.decorators import login_required
 
 from .utils import generate_referral_link
 
 logger = logging.getLogger(__name__)
 TELEGRAM_BOT_TOKEN = settings.TELEGRAM_TOKEN
 CHANNEL_USERNAME = '@Gene_Cats'
+CHAT_ID = '-1002243393664'
 
 
 class CatViewSet(viewsets.ModelViewSet):
@@ -71,21 +74,21 @@ def create_user_or_login(request):
     if request.method == 'POST':
         telegram_user_id = request.data.get('telegram_user_id')
         username = request.data.get('username')
-        referral_code = request.data.get('referral_code', None)  # Получение реферального кода
+        referral_code = request.data.get('referral_code', None)
 
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
         username = request.GET.get('username')
-        referral_code = request.GET.get('referral_code', None)  # Получение реферального кода
+        referral_code = request.GET.get('referral_code', None)
 
     try:
         logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
     except OSError as e:
         logger.error(f"Error logging received data: {e}")
-        return Response({'error': 'Internal server error while logging data'}, status=500)
+        return JsonResponse({'error': 'Internal server error while logging data'}, status=500)
 
     if not telegram_user_id or not username:
-        return Response({'error': 'Telegram user ID and username are required'}, status=400)
+        return JsonResponse({'error': 'Telegram user ID and username are required'}, status=400)
 
     try:
         telegram_user, created = TelegramUser.objects.get_or_create(
@@ -103,36 +106,34 @@ def create_user_or_login(request):
             defaults={'tg_uid': str(telegram_user_id), 'referral_code': str(telegram_user_id)}
         )
         logger.info(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
-
         if created_profile:
-            status = 'User profile created'
-            # Обработка реферального кода
-            if referral_code:
-                try:
-                    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
-                    user_profile.referred_by = referrer
-                    user_profile.save()
+                status = 'User profile created'
 
-                    # Увеличение уровня у реферера
-                    referrer.referrals_count += 1
-                    referrer.increase_level()  # Увеличение уровня
-                    referrer.save()
-                except Exception as e:
-                    logger.error(f"Error processing referral code: {e}")
+                if referral_code:
+                    try:
+                        referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                        user_profile.referred_by = referrer
+                        user_profile.save()
+
+                        referrer.referrals_count += 1
+                        referrer.increase_level()
+                        referrer.save()
+                    except Exception as e:
+                        logger.error(f"Error processing referral code: {e}")
+
         else:
             status = 'User logged in'
 
-        # Сохранение данных в сессии
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
-        request.session.save()  # Обязательно сохраняем сессию
+        request.session.save()
 
         logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
-        return redirect('/api/game')
+        return redirect(f'/?telegram_user_id={telegram_user_id}&username={username}')
 
     except Exception as e:
         logger.error(f"Error creating user profile: {e}")
-        return Response({'error': f'Error creating user profile: {e}'}, status=500)
+        return JsonResponse({'error': f'Error creating user profile: {e}'}, status=500)
 
 
 class IncomeRoomViewSet(viewsets.ModelViewSet):
@@ -173,40 +174,50 @@ class HibernationRoomViewSet(viewsets.ModelViewSet):
         return Response({'status': 'room deactivated'})
 
 
-class CatyCoinViewSet(viewsets.ModelViewSet):
-    queryset = CatyCoin.objects.all()
-    serializer_class = CatyCoinSerializer
+def check_subscription(request):
+    telegram_user_id = request.GET.get('telegram_user_id')
+    if not telegram_user_id:
+        return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
-    @action(detail=True, methods=['post'])
-    def add_coins(self, request, pk=None):
-        coin = self.get_object()
-        amount = request.data.get('amount', 0)
-        coin.balance += int(amount)
-        coin.save()
-        return Response({'status': 'coins added', 'new_balance': coin.balance})
-
-    @action(detail=True, methods=['post'])
-    def subtract_coins(self, request, pk=None):
-        coin = self.get_object()
-        amount = request.data.get('amount', 0)
-        coin.balance -= int(amount)
-        coin.save()
-        return Response({'status': 'coins subtracted', 'new_balance': coin.balance})
-
-
-def check_subscription(user_id):
     url = f'https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getChatMember'
-    payload = {
-        'chat_id': CHANNEL_USERNAME,
-        'user_id': user_id
+    params = {
+        'chat_id': CHAT_ID,
+        'user_id': telegram_user_id
     }
-    response = requests.get(url, params=payload)
-    data = response.json()
 
-    if data['ok']:
-        status = data['result']['status']
-        return status in ['member', 'administrator', 'creator']
-    return False
+    try:
+        response = requests.get(url, params=params)
+        response_data = response.json()
+
+        # Отладочная информация
+        print(response_data)
+
+        if response_data['ok']:
+            status = response_data['result']['status']
+            if status in ['member', 'administrator', 'creator']:
+                # Пользователь подписан
+                telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
+                user_profile = UserProfile.objects.get(telegram_user=telegram_user)
+
+                # Проверьте, получил ли пользователь уже награду
+                if not user_profile.received_subscription_reward:
+                    # Выдача кота
+                    desert_moggy = Cat.objects.get(name="Desert Moggy")
+                    user_profile.cats.add(desert_moggy)
+                    user_profile.received_subscription_reward = True
+                    user_profile.save()
+
+                return JsonResponse({'subscribed': True})
+            else:
+                return JsonResponse({'subscribed': False})
+        else:
+            error_description = response_data.get('description', 'No description')
+            if 'PARTICIPANT_ID_INVALID' in error_description:
+                return JsonResponse({'subscribed': False, 'error': 'User not found in chat'}, status=404)
+            return JsonResponse({'error': 'Failed to get chat member info', 'description': error_description}, status=400)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
 
 
 @api_view(['GET'])
@@ -218,7 +229,7 @@ def get_referral_link(request):
     # Находим профиль пользователя по telegram_user_id
     user_profile = get_object_or_404(UserProfile, telegram_user__user_id=telegram_user_id)
 
-    bot_username = 'GencatesBot'  # замените на ваше имя бота
+    bot_username = 'GeneCatsbot'  # замените на ваше имя бота
     referral_link = f"https://t.me/{bot_username}?start={user_profile.telegram_user.user_id}"
     return Response({'referral_link': referral_link})
 
@@ -291,44 +302,44 @@ def leaderboards(request):
 
 @csrf_exempt
 def game_page(request):
-    telegram_user_id = request.session.get('telegram_user_id')
-    username = request.session.get('username')
+    if request.method == 'POST':
+        data = json.loads(request.body.decode('utf-8'))  # Распаковываем данные из тела запроса
+        telegram_user_id = data.get('telegram_user_id')
+        username = data.get('username')
 
-    if not telegram_user_id or not username:
-        return render(request, 'index.html')  # Рендерим HTML-шаблон
+        if not telegram_user_id or not username:
+            return JsonResponse({'error': 'telegram_user_id and username are required'}, status=400)
 
-    try:
-        telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
-        user_profile = UserProfile.objects.get(telegram_user=telegram_user)
-        user = user_profile.user
+        try:
+            telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
+            user_profile = UserProfile.objects.get(telegram_user=telegram_user)
+            user = user_profile.user
 
-        login(request, user)
-        request.session.save()
+            referral_link = generate_referral_link(user_profile)
+            friends_needed, next_level = user_profile.get_next_level_info()
 
-        # Генерация реферальной ссылки и прочих данных
-        referral_link = generate_referral_link(user_profile)
-        friends_needed, next_level = user_profile.get_next_level_info()
+            data = {
+                'username': user.username,
+                'user_id': user.id,
+                'level': user_profile.level,
+                'coins': user_profile.coins,
+                'telegram_user_id': telegram_user.user_id,
+                'telegram_username': telegram_user.username,
+                'referral_link': referral_link,
+                'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count(),
+                'friends_needed_for_next_level': friends_needed,
+                'next_level_referrals_needed': next_level
+            }
 
-        data = {
-            'username': user.username,
-            'user_id': user.id,
-            'level': user_profile.level,
-            'coins': user_profile.coins,
-            'telegram_user_id': telegram_user.user_id,
-            'telegram_username': telegram_user.username,
-            'referral_link': referral_link,
-            'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count(),
-            'friends_needed_for_next_level': friends_needed,
-            'next_level_referrals_needed': next_level
-        }
+            return JsonResponse(data)
 
-        return render(request, 'index.html', {'data': data})  # Рендерим HTML-шаблон и передаем данные
+        except TelegramUser.DoesNotExist:
+            return JsonResponse({'error': 'TelegramUser does not exist'}, status=404)
+        except UserProfile.DoesNotExist:
+            return JsonResponse({'error': 'UserProfile does not exist'}, status=404)
 
-    except TelegramUser.DoesNotExist:
-        return render(request, 'index.html')
-    except UserProfile.DoesNotExist:
-        return render(request, 'index.html')
-
+    else:
+        return JsonResponse({'error': 'Invalid request method'}, status=405)
 
 
 @csrf_exempt
@@ -362,6 +373,13 @@ def verify_telegram_auth(auth_data, bot_token):
     return hash_value == auth_data.get('hash') and time.time() - int(auth_data.get('auth_date', 0)) < 86400
 
 
-def index(request):
-    return render(request, 'index.html')
-
+@login_required
+def choose_fraction(request):
+    if request.method == 'POST':
+        fraction = request.POST.get('fraction')
+        if fraction in ['Alchemists', 'Jewelers', 'Knights']:
+            user_profile = UserProfile.objects.get(user=request.user)
+            user_profile.fraction = fraction
+            user_profile.save()
+            return redirect('game')  # Перенаправление на страницу игры
+    return render(request, 'choose_fraction.html')

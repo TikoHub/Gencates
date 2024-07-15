@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin
+from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom
 
 
 class CatSerializer(serializers.ModelSerializer):
@@ -44,7 +44,3 @@ class HibernationRoomSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class CatyCoinSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = CatyCoin
-        fields = '__all__'

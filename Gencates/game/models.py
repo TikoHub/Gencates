@@ -58,35 +58,58 @@ class Cat(models.Model):
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     telegram_user = models.OneToOneField(TelegramUser, on_delete=models.CASCADE)
-    coins = models.IntegerField(default=0)
+    CatyCoins = models.IntegerField(default=0)
     cats = models.ManyToManyField('Cat', related_name='owners')
     level = models.IntegerField(default=0)
-    referral_code = models.CharField(max_length=50, unique=True)  # Изменено на строку
+    referral_code = models.CharField(max_length=50, unique=True)
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='referrals')
     referrals_count = models.IntegerField(default=0)
-    tg_uid = models.CharField(max_length=50, blank=True, null=True)  # Поле для хранения Telegram user ID
+    tg_uid = models.CharField(max_length=50, blank=True, null=True)
+    received_subscription_reward = models.BooleanField(default=False)
+    FRACTIONS = [
+        ('Alchemists', 'Alchemists'),
+        ('Jewelers', 'Jewelers'),
+        ('Knights', 'Knights')
+    ]
+    fraction = models.CharField(max_length=20, choices=FRACTIONS, blank=True, null=True)
+    amethysts = models.IntegerField(default=0)
+    rocks = models.IntegerField(default=0)
+    woods = models.IntegerField(default=0)
 
     def __str__(self):
         return self.user.username
 
     def increase_level(self):
         levels = [
-            (1, {"coins": 1000, "reward": "Lawn tile"}),
-            (2, {"coins": 2500, "reward": "Siamese"}),
-            (5, {"coins": 5000, "reward": "Maine Coon"}),
-            (10, {"coins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
-            (25, {"coins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
-            (50, {"coins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
-            (100, {"coins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
-            (500, {"coins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
-            (2500, {"coins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
-            (10000, {"coins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts"})
+            (1, {"CatyCoins": 1000, "reward": "Lawn tile"}),
+            (2, {"CatyCoins": 2500, "reward": "Siamese"}),
+            (5, {"CatyCoins": 5000, "reward": "Maine Coon"}),
+            (10, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
+            (25, {"CatyCoins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
+            (50, {"CatyCoins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
+            (100, {"CatyCoins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
+            (500, {"CatyCoins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
+            (2500, {"CatyCoins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
+            (10000, {"CatyCoins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts"})
         ]
 
         current_level = self.level
         for level, rewards in levels:
             if self.referrals_count >= level and self.level < level:
                 self.level = level
+                self.CatyCoins += rewards["CatyCoins"]
+                self.save()
+
+                # Выдача основной награды (кота)
+                self.add_reward(rewards["reward"])
+
+                # Выдача дополнительных наград (амулеты)
+                if "extra" in rewards:
+                    self.amethysts += int(rewards["extra"].split()[0])
+                if "extra2" in rewards:
+                    self.amethysts += int(rewards["extra2"].split()[0])
+                if "extra3" in rewards:
+                    self.amethysts += int(rewards["extra3"].split()[0])
                 self.save()
 
     def add_reward(self, reward_name):
@@ -95,16 +118,17 @@ class UserProfile(models.Model):
 
     def get_next_level_info(self):
         levels = [
-            (1, {"coins": 1000, "reward": "Lawn tile"}),
-            (2, {"coins": 2500, "reward": "Siamese"}),
-            (5, {"coins": 5000, "reward": "Maine Coon"}),
-            (10, {"coins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
-            (25, {"coins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
-            (50, {"coins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
-            (100, {"coins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
-            (500, {"coins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
-            (2500, {"coins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
-            (10000, {"coins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts"})
+            (1, {"CatyCoins": 1000, "reward": "Lawn tile"}),
+            (2, {"CatyCoins": 2500, "reward": "Siamese"}),
+            (5, {"CatyCoins": 5000, "reward": "Maine Coon"}),
+            (10, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
+            (25, {"CatyCoins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
+            (50, {"CatyCoins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
+            (100, {"CatyCoins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
+            (500, {"CatyCoins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
+            (2500, {"CatyCoins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
+            (10000, {"CatyCoins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house",
+                     "extra3": "500 amethysts"})
         ]
 
         current_level = self.level

@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import get_referral_link, leaderboards, game_page, create_user_or_login, telegram_login
+from .views import get_referral_link, leaderboards, game_page, create_user_or_login, telegram_login, choose_fraction
 from django.views.generic import TemplateView
 
 urlpatterns = [
@@ -10,5 +10,6 @@ urlpatterns = [
 
     path('get-referral-link/', get_referral_link, name='get_referral_link'),
     path('leaderboards/', leaderboards, name='leaderboards'),
+    path('choose-fraction/', choose_fraction, name='choose_fraction'),
 
 ]

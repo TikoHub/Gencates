@@ -1,13 +1,13 @@
 from django.contrib import admin
-from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, CatyCoin, TelegramUser
+from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, TelegramUser
 
 class CatAdmin(admin.ModelAdmin):
     list_display = ('name', 'income', 'life_span')
     search_fields = ('name',)
 
 class UserProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'level', 'coins', 'telegram_user', 'tg_uid')
-    search_fields = ('user__username', 'telegram_user__user_id', 'tg_uid')
+    list_display = ('user', 'level', 'CatyCoins', 'telegram_user', 'tg_uid', 'level', 'amethysts', 'rocks', 'woods', 'referrals_count')
+    search_fields = ('user__username', 'telegram_user__user_id', 'tg_uid', 'referral_code')
 
 class IncubatorAdmin(admin.ModelAdmin):
     list_display = ('user', 'last_spawn_time')
@@ -24,9 +24,6 @@ class IncomeRoomAdmin(admin.ModelAdmin):
 class HibernationRoomAdmin(admin.ModelAdmin):
     list_display = ('user', 'name', 'is_active')
 
-class CatyCoinAdmin(admin.ModelAdmin):
-    list_display = ('user', 'balance')
-
 class TelegramUserAdmin(admin.ModelAdmin):
     list_display = ('user_id', 'username', 'first_name', 'last_name', 'created_at')
     search_fields = ('user_id', 'username')
@@ -39,5 +36,4 @@ admin.site.register(Storage, StorageAdmin)
 admin.site.register(Crossbreeder, CrossbreederAdmin)
 admin.site.register(IncomeRoom, IncomeRoomAdmin)
 admin.site.register(HibernationRoom, HibernationRoomAdmin)
-admin.site.register(CatyCoin, CatyCoinAdmin)
 admin.site.register(TelegramUser, TelegramUserAdmin)
