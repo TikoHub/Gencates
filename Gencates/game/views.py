@@ -322,7 +322,7 @@ def game_page(request):
                 'username': user.username,
                 'user_id': user.id,
                 'level': user_profile.level,
-                'coins': user_profile.coins,
+                'CatyCoins': user_profile.CatyCoins,
                 'telegram_user_id': telegram_user.user_id,
                 'telegram_username': telegram_user.username,
                 'referral_link': referral_link,

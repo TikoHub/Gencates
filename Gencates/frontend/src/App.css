@@ -1,35 +1,38 @@
-@font-face {
-  font-family: 'Gluten';
-  src: url('./fonts/gluten.ttf') format('truetype');
-  font-weight: 100 900;
-  font-style: normal;
-}
+
 
 html{
-  background: url('./asset/loading/fone.png');
+  background: url('./asset/fone.png');
   background-size: cover;
   display: flex;
+  overflow: hidden;
   justify-content: center;
   align-items: center;
-  overflow-x: hidden;
+  height: 1200px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
 
 body {
   font-family: 'Gluten';
-  overflow-x: hidden;
+  overflow: hidden;
+  height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 .game_page{
   display: flex;
   align-items: center;
   flex-direction: column;
-  overflow-x: hidden;
+  overflow: hidden;
+  height: 100%;
 }
 .loading_page{
   display: flex;
   align-items: center;
   flex-direction: column;
   overflow-x: hidden; 
-  height: 1000px;
+  height: 100%;
 }
 
 .ne_bag_a_fi4a{
@@ -57,7 +60,6 @@ body {
   font-size: 16px;
   margin-top: 12px;
   font-weight: 800;
-
 }
 .welcome_view{
   font-size: 30px;
@@ -105,6 +107,17 @@ body {
   width: 100%;
 }
 
+.lvl_0 {
+  width: 100%;
+  margin-left: 47px;
+}
+.cat_lvl_views{
+  display: flex;
+  justify-content: center;
+  color: white;
+  font-weight: 800;
+  font-size: 20px;
+}
 .cat_lvl{
   width: 130px;
   height: 260px;
@@ -142,7 +155,7 @@ body {
   margin: 0 auto;
 }
 .progress-bar_lvl {
-  width: 190px;
+  width: 200px;
   height: 16px;
   background-color: #290038;
   border-radius: 30px;
@@ -159,12 +172,13 @@ body {
 }
 .progress-text {
   position: absolute;
-  left: 44%;
+  left: 42%;
   font-size: 14px;
-  margin-top: 5px;
+  margin-top: 2px;
   color: white;
   font-weight: 200;
 }
+
 .loading {
   text-align: center;
 }
@@ -177,10 +191,15 @@ body {
 }
 
 .referal_info{
+  font-family: 'Gluten';
+  background: none;
+  border: none;
   font-size: 14px;
   color: white;
   font-weight: 200;
   text-wrap: nowrap;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .ref_button{
@@ -301,7 +320,7 @@ body {
   padding: 15px;
   position: relative;
   width: 220px;
-  height: 550px;
+  min-height: 550px;
 }
 
 .modal-backdrop_fraction {
