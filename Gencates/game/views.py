@@ -73,31 +73,30 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 def create_user_or_login(request):
     if request.method == 'POST':
         telegram_user_id = request.data.get('telegram_user_id')
-        username = request.data.get('username')
+        username = request.data.get('username', None)
         referral_code = request.data.get('referral_code', None)
-
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
-        username = request.GET.get('username')
+        username = request.GET.get('username', None)
         referral_code = request.GET.get('referral_code', None)
 
-    try:
-        logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
-    except OSError as e:
-        logger.error(f"Error logging received data: {e}")
-        return JsonResponse({'error': 'Internal server error while logging data'}, status=500)
+    logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
 
-    if not telegram_user_id or not username:
-        return JsonResponse({'error': 'Telegram user ID and username are required'}, status=400)
+    if not telegram_user_id:
+        return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
     try:
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
             defaults={'username': username}
         )
-        logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
+        logger.info(f"TelegramUser - {telegram_user.user_id}, Created: {created}")
 
-        user, created_user = User.objects.get_or_create(username=username)
+        if created and username:
+            telegram_user.username = username
+            telegram_user.save()
+
+        user, created_user = User.objects.get_or_create(username=f'user_{telegram_user_id}')
         logger.info(f"User - {user.username}, Created: {created_user}")
 
         user_profile, created_profile = UserProfile.objects.get_or_create(
@@ -107,29 +106,29 @@ def create_user_or_login(request):
         )
         logger.info(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
         if created_profile:
-                status = 'User profile created'
+            status = 'User profile created'
 
-                if referral_code:
-                    try:
-                        referrer = get_object_or_404(UserProfile, referral_code=referral_code)
-                        user_profile.referred_by = referrer
-                        user_profile.save()
+            if referral_code:
+                try:
+                    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                    user_profile.referred_by = referrer
+                    user_profile.save()
 
-                        referrer.referrals_count += 1
-                        referrer.increase_level()
-                        referrer.save()
-                    except Exception as e:
-                        logger.error(f"Error processing referral code: {e}")
-
+                    referrer.referrals_count += 1
+                    referrer.increase_level()
+                    referrer.save()
+                except Exception as e:
+                    logger.error(f"Error processing referral code: {e}")
         else:
             status = 'User logged in'
 
+        login(request, user)
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
         request.session.save()
 
         logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
-        return redirect(f'/?telegram_user_id={telegram_user_id}&username={username}')
+        return redirect(f'/?telegram_user_id={telegram_user_id}')
 
     except Exception as e:
         logger.error(f"Error creating user profile: {e}")
@@ -305,10 +304,9 @@ def game_page(request):
     if request.method == 'POST':
         data = json.loads(request.body.decode('utf-8'))  # Распаковываем данные из тела запроса
         telegram_user_id = data.get('telegram_user_id')
-        username = data.get('username')
 
-        if not telegram_user_id or not username:
-            return JsonResponse({'error': 'telegram_user_id and username are required'}, status=400)
+        if not telegram_user_id:
+            return JsonResponse({'error': 'telegram_user_id is required'}, status=400)
 
         try:
             telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)

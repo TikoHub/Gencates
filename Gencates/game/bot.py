@@ -22,16 +22,21 @@ logger = logging.getLogger(__name__)
 
 dp = Dispatcher()
 
+
 @dp.message(CommandStart())
 async def command_start_handler(message: Message) -> None:
-    username = message.from_user.username
     telegram_user_id = message.from_user.id
-    ref_id = message.text.split()[1] if len(message.text.split()) > 1 else None  # Получаем реферальный ID
+    username = message.from_user.username
+    ref_id = message.text.split()[1] if len(message.text.split()) > 1 else None
 
     logger.info(f"Received /start command from {username} with ref_id {ref_id}")
 
     greeting_text = f"Hello, @{username}! Welcome to GeneCats."
     web_app_url = f'{WEB_APP_URL}/api/create_user_or_login?telegram_user_id={telegram_user_id}&username={username}'
+
+    if username:
+        web_app_url += f'&username={username}'
+
     if ref_id:
         web_app_url = f'{web_app_url}&referral_code={ref_id}'
 
@@ -41,49 +46,15 @@ async def command_start_handler(message: Message) -> None:
                 InlineKeyboardButton(
                     text='Launch GeneCats',
                     web_app=WebAppInfo(url=web_app_url),
-                )
-            ],
-            [
+                ),
                 InlineKeyboardButton(
                     text='Subscribe to Channel',
-                    url=CHANNEL_URL 
-                )
+                    url=CHANNEL_URL,
+                ),
             ]
         ]
     )
     await message.answer(greeting_text, reply_markup=markup)
-
-
-@dp.message(Command(commands=['secret']))
-async def command_secret_handler(message: Message) -> None:
-    secret_url = f'{WEB_APP_URL}/secret_page'
-    markup = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text='Open Secret Page',
-                    web_app=WebAppInfo(url=secret_url),
-                )
-            ]
-        ]
-    )
-    await message.answer("Access the secret page:", reply_markup=markup)
-
-
-@dp.message(Command(commands=['check']))
-async def command_check_handler(message: Message) -> None:
-    check_url = f'{WEB_APP_URL}/api/check_user_session/'
-    markup = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text='Check User Session',
-                    web_app=WebAppInfo(url=check_url),
-                )
-            ]
-        ]
-    )
-    await message.answer("Check user session:", reply_markup=markup)
 
 
 async def save_user_data(telegram_user_id, username):
@@ -118,7 +89,6 @@ async def main() -> None:
     session = AiohttpSession()
     bot = Bot(token=TOKEN, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
-    # And the run events dispatching
     await dp.start_polling(bot)
 
     await bot.session.close()
