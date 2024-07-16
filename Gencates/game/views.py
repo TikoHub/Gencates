@@ -128,7 +128,7 @@ def create_user_or_login(request):
         request.session.save()
 
         logger.info(f"Session saved - telegram_user_id: {telegram_user_id}")
-        return JsonResponse({'status': status, 'telegram_user_id': telegram_user_id})
+        return redirect(f'/?telegram_user_id={telegram_user_id}')
 
     except Exception as e:
         logger.error(f"Error creating user profile: {e}")
