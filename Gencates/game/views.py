@@ -71,15 +71,9 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 @csrf_exempt
 @api_view(['POST', 'GET'])
 def create_user_or_login(request):
-    if request.method == 'POST':
-        telegram_user_id = request.data.get('telegram_user_id')
-        username = request.data.get('username', None)
-        referral_code = request.data.get('referral_code', None)
-
-    elif request.method == 'GET':
-        telegram_user_id = request.GET.get('telegram_user_id')
-        username = request.GET.get('username', None)
-        referral_code = request.GET.get('referral_code', None)
+    telegram_user_id = request.data.get('telegram_user_id') if request.method == 'POST' else request.GET.get('telegram_user_id')
+    username = request.data.get('username') if request.method == 'POST' else request.GET.get('username')
+    referral_code = request.data.get('referral_code') if request.method == 'POST' else request.GET.get('referral_code')
 
     try:
         logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
