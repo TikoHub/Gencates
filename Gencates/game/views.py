@@ -75,12 +75,17 @@ def create_user_or_login(request):
         telegram_user_id = request.data.get('telegram_user_id')
         username = request.data.get('username', None)
         referral_code = request.data.get('referral_code', None)
+
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
         username = request.GET.get('username', None)
         referral_code = request.GET.get('referral_code', None)
 
-    logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
+    try:
+        logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
+    except OSError as e:
+        logger.error(f"Error logging received data: {e}")
+        return JsonResponse({'error': 'Internal server error while logging data'}, status=500)
 
     if not telegram_user_id:
         return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
@@ -90,13 +95,9 @@ def create_user_or_login(request):
             user_id=telegram_user_id,
             defaults={'username': username}
         )
-        logger.info(f"TelegramUser - {telegram_user.user_id}, Created: {created}")
+        logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
 
-        if created and username:
-            telegram_user.username = username
-            telegram_user.save()
-
-        user, created_user = User.objects.get_or_create(username=f'user_{telegram_user_id}')
+        user, created_user = User.objects.get_or_create(username=username or f"user_{telegram_user_id}")
         logger.info(f"User - {user.username}, Created: {created_user}")
 
         user_profile, created_profile = UserProfile.objects.get_or_create(
@@ -105,6 +106,7 @@ def create_user_or_login(request):
             defaults={'tg_uid': str(telegram_user_id), 'referral_code': str(telegram_user_id)}
         )
         logger.info(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
+
         if created_profile:
             status = 'User profile created'
 
@@ -122,13 +124,12 @@ def create_user_or_login(request):
         else:
             status = 'User logged in'
 
-        login(request, user)
         request.session['telegram_user_id'] = telegram_user_id
         request.session['username'] = username
         request.session.save()
 
         logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
-        return redirect(f'/?telegram_user_id={telegram_user_id}')
+        return redirect(f'/?telegram_user_id={telegram_user_id}&username={username}')
 
     except Exception as e:
         logger.error(f"Error creating user profile: {e}")
