@@ -71,15 +71,17 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 @csrf_exempt
 @api_view(['POST', 'GET'])
 def create_user_or_login(request):
-    telegram_user_id = request.data.get('telegram_user_id') if request.method == 'POST' else request.GET.get('telegram_user_id')
-    username = request.data.get('username') if request.method == 'POST' else request.GET.get('username')
-    referral_code = request.data.get('referral_code') if request.method == 'POST' else request.GET.get('referral_code')
+    if request.method == 'POST':
+        telegram_user_id = request.data.get('telegram_user_id')
+        username = request.data.get('username', None)
+        referral_code = request.data.get('referral_code', None)
 
-    try:
-        logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
-    except OSError as e:
-        logger.error(f"Error logging received data: {e}")
-        return JsonResponse({'error': 'Internal server error while logging data'}, status=500)
+    elif request.method == 'GET':
+        telegram_user_id = request.GET.get('telegram_user_id')
+        username = request.GET.get('username', None)
+        referral_code = request.GET.get('referral_code', None)
+
+    logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
 
     if not telegram_user_id:
         return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
@@ -89,9 +91,13 @@ def create_user_or_login(request):
             user_id=telegram_user_id,
             defaults={'username': username}
         )
-        logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
+        logger.info(f"TelegramUser - {telegram_user.user_id}, Created: {created}")
 
-        user, created_user = User.objects.get_or_create(username=username or f"user_{telegram_user_id}")
+        if username:
+            user, created_user = User.objects.get_or_create(username=username)
+        else:
+            user, created_user = User.objects.get_or_create(username=str(telegram_user_id))
+
         logger.info(f"User - {user.username}, Created: {created_user}")
 
         user_profile, created_profile = UserProfile.objects.get_or_create(
@@ -119,11 +125,10 @@ def create_user_or_login(request):
             status = 'User logged in'
 
         request.session['telegram_user_id'] = telegram_user_id
-        request.session['username'] = username
         request.session.save()
 
-        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username}")
-        return redirect(f'/?telegram_user_id={telegram_user_id}&username={username}')
+        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}")
+        return JsonResponse({'status': status, 'telegram_user_id': telegram_user_id})
 
     except Exception as e:
         logger.error(f"Error creating user profile: {e}")

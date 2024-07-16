@@ -99,21 +99,12 @@ WSGI_APPLICATION = 'Gencates.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
-ENVIRONMENT = os.getenv('DJANGO_ENVIRONMENT', 'main')
-
-DATABASES_SETTINGS = {
-    'test': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    },
-    'main': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db_main.sqlite3',
-    }
-}
 
 DATABASES = {
-    'default': DATABASES_SETTINGS[ENVIRONMENT]
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
 }
 
 
