@@ -73,31 +73,36 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 def create_user_or_login(request):
     if request.method == 'POST':
         telegram_user_id = request.data.get('telegram_user_id')
-        username = request.data.get('username', None)
+        username = request.data.get('username')
         referral_code = request.data.get('referral_code', None)
 
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
-        username = request.GET.get('username', None)
+        username = request.GET.get('username')
         referral_code = request.GET.get('referral_code', None)
 
-    logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
+    try:
+        logger.info(f"Received data - telegram_user_id: {telegram_user_id}, username: {username}, referral_code: {referral_code}")
+    except OSError as e:
+        logger.error(f"Error logging received data: {e}")
+        return JsonResponse({'error': 'Internal server error while logging data'}, status=500)
 
     if not telegram_user_id:
         return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
     try:
+        # Используем telegram_user_id вместо username, если username отсутствует
+        username_or_id = username or str(telegram_user_id)
+
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
-            defaults={'username': username}
+            defaults={'username': username_or_id}
         )
-        logger.info(f"TelegramUser - {telegram_user.user_id}, Created: {created}")
+        logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
 
-        if username:
-            user, created_user = User.objects.get_or_create(username=username)
-        else:
-            user, created_user = User.objects.get_or_create(username=str(telegram_user_id))
-
+        user, created_user = User.objects.get_or_create(
+            username=username_or_id
+        )
         logger.info(f"User - {user.username}, Created: {created_user}")
 
         user_profile, created_profile = UserProfile.objects.get_or_create(
@@ -109,25 +114,25 @@ def create_user_or_login(request):
 
         if created_profile:
             status = 'User profile created'
-
             if referral_code:
                 try:
                     referrer = get_object_or_404(UserProfile, referral_code=referral_code)
                     user_profile.referred_by = referrer
                     user_profile.save()
-
                     referrer.referrals_count += 1
                     referrer.increase_level()
                     referrer.save()
                 except Exception as e:
                     logger.error(f"Error processing referral code: {e}")
+
         else:
             status = 'User logged in'
 
         request.session['telegram_user_id'] = telegram_user_id
+        request.session['username'] = username_or_id
         request.session.save()
 
-        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}")
+        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username_or_id}")
         return redirect(f'/?telegram_user_id={telegram_user_id}')
 
     except Exception as e:
