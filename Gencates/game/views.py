@@ -96,12 +96,13 @@ def create_user_or_login(request):
             defaults={'username': username}
         )
 
-        if not created and telegram_user.username != username:
-            telegram_user.username = username
-            telegram_user.save()
-            logger.info(f"TelegramUser username updated to: {username}")
+        if not created:
+            if telegram_user.username != username:
+                telegram_user.username = username
+                telegram_user.save()
+                logger.info(f"TelegramUser username updated to: {username}")
 
-        user, created_user = User.objects.get_or_create(username=f'tg_user_{telegram_user_id}')
+        user, created_user = User.objects.get_or_create(username=f'tg_{telegram_user_id}')
         logger.info(f"User - {user.username}, Created: {created_user}")
 
         user_profile, created_profile = UserProfile.objects.get_or_create(
