@@ -160,14 +160,13 @@ class Tile(models.Model):
     ]
     type = models.CharField(max_length=10, choices=TILE_TYPE_CHOICES, default='Green')
     production_speed = models.FloatField(default=1.0)
-    owner = models.ForeignKey(UserProfile, related_name='tiles', on_delete=models.CASCADE)
+    owner = models.ForeignKey(UserProfile, related_name='tiles', on_delete=models.CASCADE, null=True, default=None)
 
 
 class Building(models.Model):
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=100, default='House')
     production_speed = models.FloatField(default=1.0)
     tile = models.OneToOneField(Tile, related_name='building', on_delete=models.CASCADE)
-    owner = models.ForeignKey(UserProfile, related_name='builds', on_delete=models.CASCADE)
 
 
 class Incubator(models.Model):
