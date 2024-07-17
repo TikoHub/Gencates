@@ -70,7 +70,9 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
 
 def create_initial_tiles(user_profile):
     for i in range(3):
-        Tile.objects.create(type='Green', production_speed=1.0, owner=user_profile)
+        tile = Tile.objects.create(type='Green', production_speed=1.0, owner=user_profile)
+        if i == 0:
+            Building.objects.create(name='House', tile=tile)
 
 
 @csrf_exempt
@@ -118,9 +120,9 @@ def create_user_or_login(request):
         logger.info(f"UserProfile - {user_profile.user.username}, Created: {created_profile}")
 
         if created_profile:
-            status = 'User profile created'
+            create_initial_tiles(user_profile)
 
-            if referral_code:
+        if referral_code:
                 try:
                     referrer = get_object_or_404(UserProfile, referral_code=referral_code)
                     user_profile.referred_by = referrer
@@ -131,13 +133,6 @@ def create_user_or_login(request):
                     referrer.save()
                 except Exception as e:
                     logger.error(f"Error processing referral code: {e}")
-
-            create_initial_tiles(user_profile)
-            Building.objects.create(type='House', tile=user_profile.tiles.first())
-
-
-        else:
-            status = 'User logged in'
 
         request.session['telegram_user_id'] = telegram_user_id
         request.session.save()
