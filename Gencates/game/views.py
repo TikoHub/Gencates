@@ -68,6 +68,11 @@ class CrossbreederViewSet(viewsets.ModelViewSet):
         return Response({'status': 'cats bred'})
 
 
+def create_initial_tiles(user_profile):
+    for i in range(3):
+        Tile.objects.create(type='Green', production_speed=1.0, owner=user_profile)
+
+
 @csrf_exempt
 @api_view(['POST', 'GET'])
 def create_user_or_login(request):
@@ -127,12 +132,7 @@ def create_user_or_login(request):
                 except Exception as e:
                     logger.error(f"Error processing referral code: {e}")
 
-            green_tile, created = Tile.objects.get_or_create(type='Green', defaults={'production_speed': 1.0})
-            user_profile.tiles.add(green_tile)
-            user_profile.tiles.add(green_tile)
-            user_profile.tiles.add(green_tile)
-            user_profile.save()
-
+            create_initial_tiles(user_profile)
             Building.objects.create(type='House', tile=user_profile.tiles.first())
 
 
@@ -188,19 +188,10 @@ class HibernationRoomViewSet(viewsets.ModelViewSet):
         return Response({'status': 'room deactivated'})
 
 
-@api_view(['POST'])
-@csrf_exempt
 def check_subscription(request):
-    telegram_user_id = request.data.get('telegram_user_id')
-
+    telegram_user_id = request.GET.get('telegram_user_id')
     if not telegram_user_id:
-        return Response({'error': 'Telegram user ID not provided'}, status=400)
-
-    try:
-        telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
-        user_profile = UserProfile.objects.get(telegram_user=telegram_user)
-    except (TelegramUser.DoesNotExist, UserProfile.DoesNotExist):
-        return Response({'error': 'Telegram user or user profile not found'}, status=404)
+        return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
     url = f'https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getChatMember'
     params = {
@@ -212,17 +203,16 @@ def check_subscription(request):
         response = requests.get(url, params=params)
         response_data = response.json()
 
-        # Отладочная информация
-        print(response_data)
-
         if response_data['ok']:
             status = response_data['result']['status']
             if status in ['member', 'administrator', 'creator']:
+                telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
+                user_profile = UserProfile.objects.get(telegram_user=telegram_user)
 
                 if not user_profile.received_subscription_reward:
-                    # Выдача земли
-                    green_tile, created = Tile.objects.get_or_create(type='Green', defaults={'production_speed': 1.0})
-                    user_profile.tiles.add(green_tile)
+                    lawn_tile = Tile.objects.create(type='Green', production_speed=1.0, owner=user_profile)
+                    Building.objects.create(name='House', production_speed=1.0, tile=lawn_tile, owner=user_profile)
+
                     user_profile.received_subscription_reward = True
                     user_profile.save()
 

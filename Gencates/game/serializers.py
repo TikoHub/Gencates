@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom
+from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, Building, Tile
 
 
 class CatSerializer(serializers.ModelSerializer):
@@ -8,10 +8,25 @@ class CatSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class TileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tile
+        fields = '__all__'
+
+
+class BuildSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Building
+        fields = '__all__'
+
+
 class UserProfileSerializer(serializers.ModelSerializer):
+    tiles = TileSerializer(many=True, read_only=True)
+    builds = BuildSerializer(many=True, read_only=True)
+
     class Meta:
         model = UserProfile
-        fields = ['__all__']
+        fields = '__all__'
 
 
 class IncubatorSerializer(serializers.ModelSerializer):

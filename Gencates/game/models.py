@@ -55,37 +55,10 @@ class Cat(models.Model):
         return self.name
 
 
-class Tile(models.Model):
-    TILE_TYPES = [
-        ('Green', 'Green'),
-        ('Blue', 'Blue'),
-        ('Violet', 'Violet'),
-    ]
-    type = models.CharField(max_length=20, choices=TILE_TYPES, default='Green')
-    production_speed = models.FloatField(default=1.0)
-
-    def __str__(self):
-        return f"{self.type} Tile"
-
-
-class Building(models.Model):
-    BUILDING_TYPES = [
-        ('House', 'House'),
-    ]
-    type = models.CharField(max_length=20, choices=BUILDING_TYPES, default='House')
-    level = models.IntegerField(default=1)
-    tile = models.OneToOneField(Tile, on_delete=models.CASCADE, related_name='building')
-
-    def __str__(self):
-        return f"{self.type} (Level {self.level})"
-
-
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     telegram_user = models.OneToOneField(TelegramUser, on_delete=models.CASCADE)
     CatyCoins = models.IntegerField(default=0)
-    cats = models.ManyToManyField('Cat', related_name='owners')
-    tiles = models.ManyToManyField(Tile, related_name='owners')
     level = models.IntegerField(default=0)
     referral_code = models.CharField(max_length=50, unique=True)
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='referrals')
@@ -169,6 +142,32 @@ class UserProfile(models.Model):
 
         friends_needed = next_level - self.referrals_count
         return friends_needed, next_level
+
+
+class UserCat(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_cats')
+    cat = models.ForeignKey(Cat, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.cat.name}"
+
+
+class Tile(models.Model):
+    TILE_TYPE_CHOICES = [
+        ('Green', 'Green'),
+        ('Blue', 'Blue'),
+        ('Violet', 'Violet'),
+    ]
+    type = models.CharField(max_length=10, choices=TILE_TYPE_CHOICES, default='Green')
+    production_speed = models.FloatField(default=1.0)
+    owner = models.ForeignKey(UserProfile, related_name='tiles', on_delete=models.CASCADE)
+
+
+class Building(models.Model):
+    name = models.CharField(max_length=100)
+    production_speed = models.FloatField(default=1.0)
+    tile = models.OneToOneField(Tile, related_name='building', on_delete=models.CASCADE)
+    owner = models.ForeignKey(UserProfile, related_name='builds', on_delete=models.CASCADE)
 
 
 class Incubator(models.Model):
