@@ -3,7 +3,7 @@
 
 def distribute_rewards():
     levels = [
-        (1, {"coins": 1000, "reward": "Lawn tile"}),
+        (1, {"coins": 1000, "reward": "Desert Moggy"}),
         (2, {"coins": 2500, "reward": "Siamese"}),
         (5, {"coins": 5000, "reward": "Maine Coon"}),
         (10, {"coins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),

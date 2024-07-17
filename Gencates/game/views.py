@@ -3,7 +3,7 @@ import json
 
 from rest_framework import viewsets
 from .models import Cat, UserProfile, Incubator, Storage, Crossbreeder, IncomeRoom, HibernationRoom, \
-    TelegramUser
+    TelegramUser, Tile, Building
 from .serializers import CatSerializer, UserProfileSerializer, IncubatorSerializer, StorageSerializer, \
     CrossbreederSerializer, IncomeRoomSerializer, HibernationRoomSerializer
 from rest_framework.decorators import action, api_view, permission_classes
@@ -127,6 +127,15 @@ def create_user_or_login(request):
                 except Exception as e:
                     logger.error(f"Error processing referral code: {e}")
 
+            green_tile, created = Tile.objects.get_or_create(type='Green', defaults={'production_speed': 1.0})
+            user_profile.tiles.add(green_tile)
+            user_profile.tiles.add(green_tile)
+            user_profile.tiles.add(green_tile)
+            user_profile.save()
+
+            Building.objects.create(type='House', tile=user_profile.tiles.first())
+
+
         else:
             status = 'User logged in'
 
@@ -179,10 +188,19 @@ class HibernationRoomViewSet(viewsets.ModelViewSet):
         return Response({'status': 'room deactivated'})
 
 
+@api_view(['POST'])
+@csrf_exempt
 def check_subscription(request):
-    telegram_user_id = request.GET.get('telegram_user_id')
+    telegram_user_id = request.data.get('telegram_user_id')
+
     if not telegram_user_id:
-        return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
+        return Response({'error': 'Telegram user ID not provided'}, status=400)
+
+    try:
+        telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
+        user_profile = UserProfile.objects.get(telegram_user=telegram_user)
+    except (TelegramUser.DoesNotExist, UserProfile.DoesNotExist):
+        return Response({'error': 'Telegram user or user profile not found'}, status=404)
 
     url = f'https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/getChatMember'
     params = {
@@ -200,15 +218,11 @@ def check_subscription(request):
         if response_data['ok']:
             status = response_data['result']['status']
             if status in ['member', 'administrator', 'creator']:
-                # Пользователь подписан
-                telegram_user = TelegramUser.objects.get(user_id=telegram_user_id)
-                user_profile = UserProfile.objects.get(telegram_user=telegram_user)
 
-                # Проверьте, получил ли пользователь уже награду
                 if not user_profile.received_subscription_reward:
-                    # Выдача кота
-                    desert_moggy = Cat.objects.get(name="Desert Moggy")
-                    user_profile.cats.add(desert_moggy)
+                    # Выдача земли
+                    green_tile, created = Tile.objects.get_or_create(type='Green', defaults={'production_speed': 1.0})
+                    user_profile.tiles.add(green_tile)
                     user_profile.received_subscription_reward = True
                     user_profile.save()
 
@@ -222,7 +236,6 @@ def check_subscription(request):
             return JsonResponse({'error': 'Failed to get chat member info', 'description': error_description}, status=400)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
-
 
 
 @api_view(['GET'])
@@ -332,7 +345,8 @@ def game_page(request):
                 'referral_link': referral_link,
                 'invited_friends_count': UserProfile.objects.filter(referred_by=user_profile).count(),
                 'friends_needed_for_next_level': friends_needed,
-                'next_level_referrals_needed': next_level
+                'next_level_referrals_needed': next_level,
+                'received_subscription_reward': user_profile.received_subscription_reward
             }
 
             return JsonResponse(data)

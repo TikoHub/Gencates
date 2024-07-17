@@ -55,11 +55,37 @@ class Cat(models.Model):
         return self.name
 
 
+class Tile(models.Model):
+    TILE_TYPES = [
+        ('Green', 'Green'),
+        ('Blue', 'Blue'),
+        ('Violet', 'Violet'),
+    ]
+    type = models.CharField(max_length=20, choices=TILE_TYPES, default='Green')
+    production_speed = models.FloatField(default=1.0)
+
+    def __str__(self):
+        return f"{self.type} Tile"
+
+
+class Building(models.Model):
+    BUILDING_TYPES = [
+        ('House', 'House'),
+    ]
+    type = models.CharField(max_length=20, choices=BUILDING_TYPES, default='House')
+    level = models.IntegerField(default=1)
+    tile = models.OneToOneField(Tile, on_delete=models.CASCADE, related_name='building')
+
+    def __str__(self):
+        return f"{self.type} (Level {self.level})"
+
+
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     telegram_user = models.OneToOneField(TelegramUser, on_delete=models.CASCADE)
     CatyCoins = models.IntegerField(default=0)
     cats = models.ManyToManyField('Cat', related_name='owners')
+    tiles = models.ManyToManyField(Tile, related_name='owners')
     level = models.IntegerField(default=0)
     referral_code = models.CharField(max_length=50, unique=True)
     referred_by = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, related_name='referrals')
@@ -81,7 +107,7 @@ class UserProfile(models.Model):
 
     def increase_level(self):
         levels = [
-            (1, {"CatyCoins": 1000, "reward": "Lawn tile"}),
+            (1, {"CatyCoins": 1000, "reward": "Desert Moggy"}),
             (2, {"CatyCoins": 2500, "reward": "Siamese"}),
             (5, {"CatyCoins": 5000, "reward": "Maine Coon"}),
             (10, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
@@ -118,7 +144,7 @@ class UserProfile(models.Model):
 
     def get_next_level_info(self):
         levels = [
-            (1, {"CatyCoins": 1000, "reward": "Lawn tile"}),
+            (1, {"CatyCoins": 1000, "reward": "Desert Moggy"}),
             (2, {"CatyCoins": 2500, "reward": "Siamese"}),
             (5, {"CatyCoins": 5000, "reward": "Maine Coon"}),
             (10, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),

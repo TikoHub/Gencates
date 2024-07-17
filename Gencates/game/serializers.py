@@ -11,7 +11,7 @@ class CatSerializer(serializers.ModelSerializer):
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
-        fields = ['user', 'CatyCoins', 'level', 'referral_code', 'referred_by', 'referrals_count']
+        fields = ['__all__']
 
 
 class IncubatorSerializer(serializers.ModelSerializer):
