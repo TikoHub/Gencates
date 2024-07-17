@@ -90,19 +90,15 @@ def create_user_or_login(request):
     if not telegram_user_id:
         return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
+    # Создаем пользователя только с telegram_user_id
     try:
-        # Используем telegram_user_id вместо username, если username отсутствует
-        username_or_id = username or str(telegram_user_id)
-
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
-            defaults={'username': username_or_id}
+            defaults={'username': username}
         )
         logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
 
-        user, created_user = User.objects.get_or_create(
-            username=username_or_id
-        )
+        user, created_user = User.objects.get_or_create(username=f'tg_user_{telegram_user_id}')
         logger.info(f"User - {user.username}, Created: {created_user}")
 
         user_profile, created_profile = UserProfile.objects.get_or_create(
@@ -114,11 +110,13 @@ def create_user_or_login(request):
 
         if created_profile:
             status = 'User profile created'
+
             if referral_code:
                 try:
                     referrer = get_object_or_404(UserProfile, referral_code=referral_code)
                     user_profile.referred_by = referrer
                     user_profile.save()
+
                     referrer.referrals_count += 1
                     referrer.increase_level()
                     referrer.save()
@@ -129,10 +127,9 @@ def create_user_or_login(request):
             status = 'User logged in'
 
         request.session['telegram_user_id'] = telegram_user_id
-        request.session['username'] = username_or_id
         request.session.save()
 
-        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}, username: {username_or_id}")
+        logger.info(f"Session saved - telegram_user_id: {telegram_user_id}")
         return redirect(f'/?telegram_user_id={telegram_user_id}')
 
     except Exception as e:
