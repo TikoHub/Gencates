@@ -90,13 +90,16 @@ def create_user_or_login(request):
     if not telegram_user_id:
         return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
-    # Создаем пользователя только с telegram_user_id
     try:
         telegram_user, created = TelegramUser.objects.get_or_create(
             user_id=telegram_user_id,
             defaults={'username': username}
         )
-        logger.info(f"TelegramUser - {telegram_user.username}, Created: {created}")
+
+        if not created and telegram_user.username != username:
+            telegram_user.username = username
+            telegram_user.save()
+            logger.info(f"TelegramUser username updated to: {username}")
 
         user, created_user = User.objects.get_or_create(username=f'tg_user_{telegram_user_id}')
         logger.info(f"User - {user.username}, Created: {created_user}")
