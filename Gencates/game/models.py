@@ -5,6 +5,9 @@ import datetime
 import random
 import uuid
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 class TelegramUser(models.Model):
     user_id = models.IntegerField(unique=True)
@@ -80,36 +83,44 @@ class UserProfile(models.Model):
 
     def increase_level(self):
         levels = [
-            (1, {"CatyCoins": 1000, "reward": "Desert Moggy"}),
-            (2, {"CatyCoins": 2500, "reward": "Siamese"}),
-            (5, {"CatyCoins": 5000, "reward": "Maine Coon"}),
-            (10, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
-            (25, {"CatyCoins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
-            (50, {"CatyCoins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
-            (100, {"CatyCoins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
-            (500, {"CatyCoins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
-            (2500, {"CatyCoins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
-            (10000, {"CatyCoins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts"})
+            (1, {"CatyCoins": 1000, "reward": "Desert Moggy", "required_referrals": 1}),
+            (2, {"CatyCoins": 2500, "reward": "Siamese", "required_referrals": 2}),
+            (3, {"CatyCoins": 5000, "reward": "Maine Coon", "required_referrals": 5}),
+            (4, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst", "required_referrals": 10}),
+            (5, {"CatyCoins": 25000, "reward": "Peterbald", "extra": "5 amethysts", "required_referrals": 25}),
+            (6, {"CatyCoins": 50000, "reward": "Serengeti", "extra": "20 amethysts", "required_referrals": 50}),
+            (7, {"CatyCoins": 100000, "reward": "British Shorthair", "extra": "50 amethysts", "required_referrals": 100}),
+            (8, {"CatyCoins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile", "required_referrals": 500}),
+            (9, {"CatyCoins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house", "required_referrals": 2500}),
+            (10, {"CatyCoins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house", "extra3": "500 amethysts", "required_referrals": 10000})
         ]
 
         current_level = self.level
+        logger.info(f"Current level: {current_level}, referrals_count: {self.referrals_count}")
+
         for level, rewards in levels:
-            if self.referrals_count >= level and self.level < level:
+            if self.referrals_count >= rewards["required_referrals"] and self.level < level:
+                logger.info(f"Leveling up to: {level}, rewards: {rewards}")
                 self.level = level
                 self.CatyCoins += rewards["CatyCoins"]
                 self.save()
 
                 # Выдача основной награды (кота)
                 self.add_reward(rewards["reward"])
+                logger.info(f"Awarded cat: {rewards['reward']}")
 
                 # Выдача дополнительных наград (амулеты)
                 if "extra" in rewards:
                     self.amethysts += int(rewards["extra"].split()[0])
+                    logger.info(f"Awarded extra: {rewards['extra']}")
                 if "extra2" in rewards:
                     self.amethysts += int(rewards["extra2"].split()[0])
+                    logger.info(f"Awarded extra2: {rewards['extra2']}")
                 if "extra3" in rewards:
                     self.amethysts += int(rewards["extra3"].split()[0])
+                    logger.info(f"Awarded extra3: {rewards['extra3']}")
                 self.save()
+
 
     def add_reward(self, reward_name):
         reward_cat = Cat.objects.get(name=reward_name)

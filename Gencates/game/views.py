@@ -183,8 +183,17 @@ class HibernationRoomViewSet(viewsets.ModelViewSet):
         return Response({'status': 'room deactivated'})
 
 
+@csrf_exempt
 def check_subscription(request):
-    telegram_user_id = request.GET.get('telegram_user_id')
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            telegram_user_id = data.get('telegram_user_id')
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    else:  # GET method
+        telegram_user_id = request.GET.get('telegram_user_id')
+
     if not telegram_user_id:
         return JsonResponse({'error': 'Telegram user ID is required'}, status=400)
 
@@ -206,7 +215,6 @@ def check_subscription(request):
 
                 if not user_profile.received_subscription_reward:
                     lawn_tile = Tile.objects.create(type='Green', production_speed=1.0, owner=user_profile)
-                    Building.objects.create(name='House', production_speed=1.0, tile=lawn_tile, owner=user_profile)
 
                     user_profile.received_subscription_reward = True
                     user_profile.save()
@@ -218,7 +226,8 @@ def check_subscription(request):
             error_description = response_data.get('description', 'No description')
             if 'PARTICIPANT_ID_INVALID' in error_description:
                 return JsonResponse({'subscribed': False, 'error': 'User not found in chat'}, status=404)
-            return JsonResponse({'error': 'Failed to get chat member info', 'description': error_description}, status=400)
+            return JsonResponse({'error': 'Failed to get chat member info', 'description': error_description},
+                                status=400)
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
 
