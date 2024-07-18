@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>GeneCats Airdrop - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>GeneCats Airdrop</h1>
@@ -15,6 +17,6 @@
         <li>Connect a wallet (coming soon).</li>
         <li>Profit</li>
     </ul>
-    <p><a href="{% url 'roadmap' %}">Back: Roadmap</a> | <a href="{% url 'faq' %}">Next: Frequently Asked Questions</a></p>
+    <p><a href="{% url 'index' %}">Main Menu</a> | <a href="{% url 'faq' %}">Next: Frequently Asked Questions</a></p>
 </body>
 </html>

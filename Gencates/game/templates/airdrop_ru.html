@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Airdrop GeneCats - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>Airdrop GeneCats</h1>
@@ -15,6 +17,6 @@
         <li>Подключить кошелек (в скором времени).</li>
         <li>Profit</li>
     </ul>
-    <p><a href="{% url 'roadmap_ru' %}">Назад: Дорожная Карта</a> | <a href="{% url 'faq_ru' %}">Далее: Часто задаваемые вопросы</a></p>
+    <p><a href="{% url 'index_ru' %}">Главное меню</a> | <a href="{% url 'faq_ru' %}">Далее: Часто задаваемые вопросы</a></p>
 </body>
 </html>

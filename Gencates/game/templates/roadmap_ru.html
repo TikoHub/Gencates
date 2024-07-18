@@ -3,18 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <title>Дорожная Карта - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>Дорожная Карта</h1>
     <ul>
-        <li>Набор команды для разработки проекта</li>
-        <li>Регистрация компании</li>
-        <li>Создание дизайна для продукта</li>
-        <li>Создание веб-сайта</li>
-        <li>Разработка приложения "???"</li>
-        <li>Начальная разработка мини-игры GeneCats</li>
-        <li>Соц-сети GeneCats (X, Instagram, Telegram)</li>
-        <li>Запуск Landing Page (страница ожидания игры) GeneCats</li>
+        <li><s>Набор команды для разработки проекта</s></li>
+        <li><s>Регистрация компании</s></li>
+        <li><s>Создание дизайна для продукта</s></li>
+        <li><s>Создание веб-сайта</s></li>
+        <li><s>Разработка приложения "???"</s></li>
+        <li><s>Начальная разработка мини-игры GeneCats</s></li>
+        <li><s>Соц-сети GeneCats (X, Instagram, Telegram)</s></li>
+        <li><s>Запуск Landing Page (страница ожидания игры) GeneCats</s></li>
         <li>Запуск бета-версии GeneCats Eng</li>
         <li>Русская локализация</li>
         <li>Запуск общего чата проекта</li>
@@ -29,6 +31,6 @@
         <li>Листинг на DEX биржах</li>
         <li>Запуск приложения "???" и связанного с ним веб-сайта</li>
     </ul>
-    <p><a href="{% url 'catygold_ru' %}">Назад: CatyGold</a> | <a href="{% url 'airdrop_ru' %}">Далее: Airdrop GeneCats</a></p>
+    <p><a href="{% url 'index_ru' %}">Главное меню</a> | <a href="{% url 'airdrop_ru' %}">Далее: Airdrop GeneCats</a></p>
 </body>
 </html>

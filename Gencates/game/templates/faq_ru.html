@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Часто задаваемые вопросы - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>Часто задаваемые вопросы</h1>
@@ -40,6 +42,6 @@
             <p>Ориентировочно этой осенью.</p>
         </li>
     </ul>
-    <p><a href="{% url 'airdrop_ru' %}">Назад: Airdrop GeneCats</a> | <a href="{% url 'index_ru' %}">Главная</a></p>
+    <p><a href="{% url 'index_ru' %}">Главное меню</a></p>
 </body>
 </html>

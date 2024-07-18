@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>CatyGold - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>CatyGold</h1>
@@ -13,6 +15,6 @@
         <li>Участие в мини-играх.</li>
     </ul>
     <p>Игроки будут получать котиков-дворняг бесплатно. Котики-дворняги приносят минимальный доход CatyGold по сравнению с другими породистыми котами. Породистых котов можно будет получить, скрещивая котиков-дворняг друг с другом.</p>
-    <p><a href="{% url 'whatis_ru' %}">Назад: Что Такое GeneCats?</a> | <a href="{% url 'roadmap_ru' %}">Далее: Дорожная Карта</a></p>
+    <p><a href="{% url 'index_ru' %}">Главное меню</a> | <a href="{% url 'roadmap_ru' %}">Далее: Дорожная Карта</a></p>
 </body>
 </html>

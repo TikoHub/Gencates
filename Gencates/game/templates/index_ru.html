@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>GeneCats - Главная</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>Добро пожаловать в GeneCats</h1>
@@ -14,5 +16,7 @@
         <li><a href="{% url 'airdrop_ru' %}">Airdrop GeneCats</a></li>
         <li><a href="{% url 'faq_ru' %}">Часто Задаваемые Вопросы</a></li>
     </ul>
+    <hr>
+    <p>Данный раздел будет постоянно пополняться и обновляться, следите за новостями в нашем <a href="https://t.me/GeneCats">телеграм-канале</a>!</p>
 </body>
 </html>

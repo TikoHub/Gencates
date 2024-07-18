@@ -123,16 +123,18 @@ def create_user_or_login(request):
             create_initial_tiles(user_profile)
 
         if referral_code:
-                try:
-                    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
-                    user_profile.referred_by = referrer
-                    user_profile.save()
+            try:
+                referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                user_profile.referred_by = referrer
+                user_profile.save()
 
-                    referrer.referrals_count += 1
-                    referrer.increase_level()
-                    referrer.save()
-                except Exception as e:
-                    logger.error(f"Error processing referral code: {e}")
+                referrer.referrals_count += 1
+                referrer.save()
+
+
+                referrer.increase_level()
+            except Exception as e:
+                logger.error(f"Error processing referral code: {e}")
 
         request.session['telegram_user_id'] = telegram_user_id
         request.session.save()

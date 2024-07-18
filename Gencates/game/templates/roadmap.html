@@ -3,18 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <title>Roadmap - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>Roadmap</h1>
     <ul>
-        <li>Team recruitment for project development</li>
-        <li>Company registration</li>
-        <li>Product design creation</li>
-        <li>Website creation</li>
-        <li>Application development "???"</li>
-        <li>Initial development of the GeneCats mini-game</li>
-        <li>GeneCats social media (X, Instagram, Telegram)</li>
-        <li>Launch of the GeneCats Landing Page (game waiting page)</li>
+        <li><s>Team recruitment for project development</s></li>
+        <li><s>Company registration</s></li>
+        <li><s>Product design creation</s></li>
+        <li><s>Website creation</s></li>
+        <li><s>Application development "???"</s></li>
+        <li><s>Initial development of the GeneCats mini-game</s></li>
+        <li><s>GeneCats social media (X, Instagram, Telegram)</s></li>
+        <li><s>Launch of the GeneCats Landing Page (game waiting page)</s></li>
         <li>Launch of the GeneCats beta version</li>
         <li>Russian localization</li>
         <li>Launch of the project’s general chat</li>
@@ -29,6 +31,6 @@
         <li>Listing on DEX exchanges</li>
         <li>Launch of the application "???" and associated website</li>
     </ul>
-    <p><a href="{% url 'catygold' %}">Back: CatyGold</a> | <a href="{% url 'airdrop' %}">Next: GeneCats Airdrop</a></p>
+    <p><a href="{% url 'index' %}">Main Menu</a> | <a href="{% url 'airdrop' %}">Next: GeneCats Airdrop</a></p>
 </body>
 </html>

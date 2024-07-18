@@ -3,12 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <title>What is GeneCats? - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>What is GeneCats?</h1>
     <p>GeneCats is a free Web3 mini-application for Telegram that allows users to breed and raise different breeds of cats to earn CatyGold coins.</p>
     <p>GeneCats provides users with the opportunity to participate in a future Airdrop (cryptocurrency distribution) based on their in-game statistics (one of the criteria being the amount of CatyGold earned). The tokens of this project will be actively used as the primary payment method in an already developed project, the name of which is currently a commercial secret. Early and active players are highly valued by our team at this stage.</p>
-    <p>Currently, when you enter the application, you will see a so-called "landing" page. It will show us how long you have been following our progress and your contribution at the very beginning of this project. We will definitely take all these factors into account after the mini-game is launched, and they will give you an initial advantage over other players. Subscribe to our Telegram channel (we will try not to spam too much) to learn more and not miss any news and the game launch!</p>
-    <p><a href="{% url 'about' %}">Back: About the Project</a> | <a href="{% url 'catygold' %}">Next: CatyGold</a></p>
+    <p>Currently, when you enter the application, you will see a so-called "landing" page. It will show us how long you have been following our progress and your contribution at the very beginning of this project. We will definitely take all these factors into account after the mini-game is launched, and they will give you an initial advantage over other players. Subscribe to our <a href="https://t.me/GeneCats">Telegram channel</a> (we will try not to spam too much) to learn more and not miss any news and the game launch!</p>
+    <p><a href="{% url 'index' %}">Main Menu</a> | <a href="{% url 'catygold' %}">Next: CatyGold</a></p>
 </body>
 </html>

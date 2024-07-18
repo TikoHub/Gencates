@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <title>About the Project - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>About the Project</h1>
     <p>Currently, the Ton ecosystem has a variety of projects attracting users from different countries. Many of them, in our opinion, have one significant drawback: the benefit to the end user is not obvious and sometimes does not exist at all. What do we mean by this? All such projects develop or improve various methods of transferring and receiving tokens (including potentially reduced transfer fees), which gives the layperson the impression of the projects' overall uselessness. Most people participate simply because others do, and the more people join, the more attractive the project becomes. This creates a vicious circle of improvement for the sake of improvement without real application. This does not mean that all projects follow this model. There are many examples of projects with a clear connection to reality, such as Ton itself or our future project.</p>
+    <hr>
     <p>Our team is creating a user-oriented product. We will diversify the atmosphere within the Ton ecosystem with a project that has real application for the average user. Potentially, anyone will be able to use our work and see its value. The user product will consist of two applications: one within Telegram and one on the website. We are currently launching the first of them: GeneCats. It is designed to separate the wheat from the chaff, identifying early users who care about the project from those who come for the finished product. The benefit for early participants will consist of potential profit and significant discounts on the product upon its release, up to 100%. User activity will be the determining factor in the size and format of each participant's personal benefit. You can read about the stages we will go through as our project develops in the "Roadmap" article. You can read more about GeneCats on the next page.</p>
-    <p><a href="{% url 'index' %}">Back</a> | <a href="{% url 'whatis' %}">Next: What is GeneCats?</a></p>
+    <p><a href="{% url 'index' %}">Main Menu</a> | <a href="{% url 'whatis' %}">Next: What is GeneCats?</a></p>
 </body>
 </html>

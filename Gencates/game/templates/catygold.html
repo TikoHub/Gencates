@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>CatyGold - GeneCats</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
     <h1>CatyGold</h1>
@@ -13,6 +15,6 @@
         <li>Participating in mini-games.</li>
     </ul>
     <p>Players will receive stray cats for free. Stray cats generate minimal CatyGold income compared to pedigree cats. Pedigree cats can be obtained by breeding stray cats with each other.</p>
-    <p><a href="{% url 'whatis' %}">Back: What is GeneCats?</a> | <a href="{% url 'roadmap' %}">Next: Roadmap</a></p>
+    <p><a href="{% url 'index' %}">Main Menu</a> | <a href="{% url 'roadmap' %}">Next: Roadmap</a></p>
 </body>
 </html>
