@@ -26,8 +26,7 @@ build/
 dist/
 *.js.map
 
-# Ignore static files
-static/
+
 
 # Ignore local settings
 settings_local.py

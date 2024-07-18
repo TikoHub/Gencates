@@ -82,7 +82,6 @@ def create_user_or_login(request):
         telegram_user_id = request.data.get('telegram_user_id')
         username = request.data.get('username')
         referral_code = request.data.get('referral_code', None)
-
     elif request.method == 'GET':
         telegram_user_id = request.GET.get('telegram_user_id')
         username = request.GET.get('username')
@@ -122,19 +121,19 @@ def create_user_or_login(request):
         if created_profile:
             create_initial_tiles(user_profile)
 
-        if referral_code:
-            try:
-                referrer = get_object_or_404(UserProfile, referral_code=referral_code)
-                user_profile.referred_by = referrer
-                user_profile.save()
 
-                referrer.referrals_count += 1
-                referrer.save()
+            if referral_code:
+                try:
+                    referrer = get_object_or_404(UserProfile, referral_code=referral_code)
+                    user_profile.referred_by = referrer
+                    user_profile.save()
 
+                    referrer.referrals_count += 1
+                    referrer.save()
 
-                referrer.increase_level()
-            except Exception as e:
-                logger.error(f"Error processing referral code: {e}")
+                    referrer.increase_level()
+                except Exception as e:
+                    logger.error(f"Error processing referral code: {e}")
 
         request.session['telegram_user_id'] = telegram_user_id
         request.session.save()
