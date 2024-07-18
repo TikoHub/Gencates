@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GeneCats</title>
-    <link rel="stylesheet" href="{% static 'css/main.23e52c24.css' %}">
-    <script defer="defer" src="{% static 'js/main.78465b0f.js' %}"></script>
+    <title>GeneCats - Home</title>
 </head>
 <body>
-    <div id="root"></div>
+    <h1>Welcome to GeneCats</h1>
+    <ul>
+        <li><a href="{% url 'about' %}">About the Project</a></li>
+        <li><a href="{% url 'whatis' %}">What is GeneCats?</a></li>
+        <li><a href="{% url 'catygold' %}">CatyGold</a></li>
+        <li><a href="{% url 'roadmap' %}">Roadmap</a></li>
+        <li><a href="{% url 'airdrop' %}">GeneCats Airdrop</a></li>
+        <li><a href="{% url 'faq' %}">Frequently Asked Questions</a></li>
+    </ul>
 </body>
 </html>

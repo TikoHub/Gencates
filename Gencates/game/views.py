@@ -384,5 +384,5 @@ def choose_fraction(request):
             user_profile = UserProfile.objects.get(user=request.user)
             user_profile.fraction = fraction
             user_profile.save()
-            return redirect('game')  # Перенаправление на страницу игры
+            return redirect('game')
     return render(request, 'choose_fraction.html')

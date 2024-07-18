@@ -65,7 +65,7 @@ ROOT_URLCONF = 'Gencates.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR, 'frontend', 'build')],  # Убедитесь, что путь правильный
+        'DIRS': [os.path.join(BASE_DIR, 'frontend', 'build', 'templates')],  # Убедитесь, что путь правильный
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

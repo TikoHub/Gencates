@@ -12,4 +12,20 @@ urlpatterns = [
     path('leaderboards/', leaderboards, name='leaderboards'),
     path('choose-fraction/', choose_fraction, name='choose_fraction'),
 
+
+    path('index/', TemplateView.as_view(template_name="index.html"), name='index'),
+    path('about/', TemplateView.as_view(template_name="about.html"), name='about'),
+    path('whatis/', TemplateView.as_view(template_name="whatis.html"), name='whatis'),
+    path('catygold/', TemplateView.as_view(template_name="catygold.html"), name='catygold'),
+    path('roadmap/', TemplateView.as_view(template_name="roadmap.html"), name='roadmap'),
+    path('airdrop/', TemplateView.as_view(template_name="airdrop.html"), name='airdrop'),
+    path('faq/', TemplateView.as_view(template_name="faq.html"), name='faq'),
+
+    path('index_ru/', TemplateView.as_view(template_name="index_ru.html"), name='index_ru'),
+    path('about_ru/', TemplateView.as_view(template_name="about_ru.html"), name='about_ru'),
+    path('whatis_ru/', TemplateView.as_view(template_name="whatis_ru.html"), name='whatis_ru'),
+    path('catygold_ru/', TemplateView.as_view(template_name="catygold_ru.html"), name='catygold_ru'),
+    path('roadmap_ru/', TemplateView.as_view(template_name="roadmap_ru.html"), name='roadmap_ru'),
+    path('airdrop_ru/', TemplateView.as_view(template_name="airdrop_ru.html"), name='airdrop_ru'),
+    path('faq_ru/', TemplateView.as_view(template_name="faq_ru.html"), name='faq_ru'),
 ]

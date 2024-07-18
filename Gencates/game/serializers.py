@@ -8,21 +8,22 @@ class CatSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TileSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Tile
-        fields = '__all__'
-
-
-class BuildSerializer(serializers.ModelSerializer):
+class BuildingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Building
         fields = '__all__'
 
 
+class TileSerializer(serializers.ModelSerializer):
+    building = BuildingSerializer()
+
+    class Meta:
+        model = Tile
+        fields = '__all__'
+
+
 class UserProfileSerializer(serializers.ModelSerializer):
     tiles = TileSerializer(many=True, read_only=True)
-    builds = BuildSerializer(many=True, read_only=True)
 
     class Meta:
         model = UserProfile
