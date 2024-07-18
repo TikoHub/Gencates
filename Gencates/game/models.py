@@ -121,10 +121,12 @@ class UserProfile(models.Model):
                     logger.info(f"Awarded extra3: {rewards['extra3']}")
                 self.save()
 
-
     def add_reward(self, reward_name):
-        reward_cat = Cat.objects.get(name=reward_name)
-        self.cats.add(reward_cat)
+        try:
+            cat = Cat.objects.get(name=reward_name)
+            UserCat.objects.create(user_profile=self, cat=cat)
+        except Cat.DoesNotExist:
+            logger.error(f"Cat with name {reward_name} does not exist")
 
     def get_next_level_info(self):
         levels = [
@@ -156,7 +158,7 @@ class UserProfile(models.Model):
 
 
 class UserCat(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='user_cats')
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='user_cats')
     cat = models.ForeignKey(Cat, on_delete=models.CASCADE)
 
     def __str__(self):
