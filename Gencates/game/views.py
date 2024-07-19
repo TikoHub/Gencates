@@ -121,7 +121,6 @@ def create_user_or_login(request):
         if created_profile:
             create_initial_tiles(user_profile)
 
-
             if referral_code:
                 try:
                     referrer = get_object_or_404(UserProfile, referral_code=referral_code)
