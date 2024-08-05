@@ -78,7 +78,7 @@ body {
   font-weight: 800;
   line-height: 39px;
   color: white;
-  margin-top: 50px;
+  margin-top: 25px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -109,7 +109,7 @@ body {
 
 .lvl_0 {
   width: 100%;
-  margin-left: 47px;
+
 }
 .cat_lvl_views{
   display: flex;
@@ -164,6 +164,7 @@ body {
 }
 .progress_info_container{
   display: flex;
+  align-items: center;
 }
 .progress {
   height: 100%;
@@ -209,12 +210,29 @@ body {
   all: unset;
   margin-left: 5px;
 }
+.info_button img{
+  width: 26px;
+  height: 26px;
+}
 
 .referal_block{
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 34px;
+}
+.copy-notification {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(0, 0, 0, 0.0);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 5px;
+  z-index: 1000;
+  transition: opacity 0.3s ease;
+  text-wrap: nowrap;
 }
 
 .invite_button{
@@ -319,7 +337,7 @@ body {
   border: #333334 1px solid;
   padding: 15px;
   position: relative;
-  width: 220px;
+  width: 240px;
   min-height: 550px;
 }
 
@@ -347,8 +365,52 @@ body {
   align-items: center;
   flex-direction: column;
 }
-
-
+.join_text{
+  color: white;
+  font-size: 14px;
+  margin-right: 10px;
+  font-weight: 200;
+}
+.join_button{
+  width: 66px;
+  height: 20px;
+  border: none;
+  border-radius: 20px;
+  color: white;
+  background-color: #6A058A;
+  font-size: 11px;
+  font-family: 'Gluten';
+  margin-right: 10px;
+}
+.join_block{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 10px;
+  margin-top: 20px;
+}
+.join_true{
+  color:#24FF00;
+  font-size: 14px;
+  font-weight: 200;
+  display: flex;
+  justify-content: center;
+}
+.join_claim{
+  color: #FF9900;
+  font-size: 14px;
+}
+.join_false{
+  color: white;
+  font-size: 14px;
+  display: flex;
+}
+.join_false_sub{
+  color: white;
+  font-size: 14px;
+  display: flex;
+  margin-top: 15px;
+}
 .modal-close {
   position: absolute;
   top: 10px;
@@ -364,6 +426,10 @@ body {
   height: 30px;
   border-radius: 50%;
   transition: background-color 0.2s;
+}
+.modal-close img {
+  width: 24px;
+  height: 24px;
 }
 
 .modal-close:hover {
@@ -388,7 +454,15 @@ body {
   text-align: center;
   margin-bottom: 15px;
 }
-
+.friend_view img{
+  width: 10px;
+  height: 10px;
+  margin-left: 2px;
+}
+.friend_view{
+  display: flex;
+  text-align: center;
+}
 .friend_block{
   color: #fff;
   display: flex;

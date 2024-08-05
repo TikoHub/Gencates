@@ -3,15 +3,13 @@ import logging
 import sys
 import aiohttp
 
-from os import getenv
-
 from aiogram import Bot, Dispatcher, html, types
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.enums import ParseMode
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, LoginUrl
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 TOKEN = '7152824907:AAEIhNBLyr-Bu-9jcn5zblHZuli-XZmv8uw'
 WEB_APP_URL = 'https://genecats.com'
@@ -35,21 +33,24 @@ async def command_start_handler(message: Message) -> None:
 
     logger.info(f"Received /start command from {username} with ref_id {ref_id}")
 
+    web_app_url = f'{WEB_APP_URL}/api/create_user_or_login?telegram_user_id={telegram_user_id}&username={username}'
+
+    if ref_id:
+        web_app_url = f'{web_app_url}&referral_code={ref_id}'
+        await save_user_data(telegram_user_id, username, ref_id)
+    else:
+        user_profile = await get_user_profile(telegram_user_id)
+        if user_profile and user_profile['referral_code']:
+            ref_id = user_profile['referral_code']
+            web_app_url = f'{web_app_url}&referral_code={ref_id}'
+
     greeting_text = f"""
     🐯Салюты, Котик!
     Жми кнопку “Play ” - получи кошачий бонус еще до старта игры GeneCats. 
     📱Почувствуй себя настоящим экспертом в области селекционирования. 
     🎁Приглашай своих друзей - получи еще больше котиков и монеток!!
     🍀Удачи!
-        """
-
-    web_app_url = f'{WEB_APP_URL}/api/create_user_or_login?telegram_user_id={telegram_user_id}&username={username}'
-
-    if username:
-        web_app_url += f'&username={username}'
-
-    if ref_id:
-        web_app_url = f'{web_app_url}&referral_code={ref_id}'
+    """
 
     markup = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -67,12 +68,13 @@ async def command_start_handler(message: Message) -> None:
     await message.answer(greeting_text, reply_markup=markup)
 
 
-async def save_user_data(telegram_user_id, username):
+async def save_user_data(telegram_user_id, username, ref_id):
     url = f'{WEB_APP_URL}/api/create_user_or_login/'
     username = username or "unknown_user"
     data = {
         'telegram_user_id': telegram_user_id,
         'username': username,
+        'referral_code': ref_id,
     }
     headers = {'Content-Type': 'application/json'}
 
@@ -85,6 +87,23 @@ async def save_user_data(telegram_user_id, username):
                     print(f"Failed to save user with ID {telegram_user_id}. Status code: {response.status}")
     except Exception as e:
         print(f"Error saving user with ID {telegram_user_id}: {str(e)}")
+
+
+async def get_user_profile(telegram_user_id):
+    url = f'{WEB_APP_URL}/api/get_user_profile/{telegram_user_id}/'
+    headers = {'Content-Type': 'application/json'}
+
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, headers=headers) as response:
+                if response.status == 200:
+                    return await response.json()
+                else:
+                    print(f"Failed to get user profile with ID {telegram_user_id}. Status code: {response.status}")
+                    return None
+    except Exception as e:
+        print(f"Error getting user profile with ID {telegram_user_id}: {str(e)}")
+        return None
 
 
 @dp.message()

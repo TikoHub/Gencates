@@ -130,31 +130,54 @@ class UserProfile(models.Model):
 
     def get_next_level_info(self):
         levels = [
-            (1, {"CatyCoins": 1000, "reward": "Desert Moggy"}),
-            (2, {"CatyCoins": 2500, "reward": "Siamese"}),
-            (5, {"CatyCoins": 5000, "reward": "Maine Coon"}),
-            (10, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst"}),
-            (25, {"CatyCoins": 25000, "reward": "Peterbald", "extra": "5 amethysts"}),
-            (50, {"CatyCoins": 50000, "reward": "Serengeti", "extra": "20 amethysts"}),
-            (100, {"CatyCoins": 100000, "reward": "British Shorthair", "extra": "50 amethysts"}),
-            (500, {"CatyCoins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile"}),
-            (2500, {"CatyCoins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house"}),
-            (10000, {"CatyCoins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house",
-                     "extra3": "500 amethysts"})
+            (1, {"CatyCoins": 1000, "reward": "Desert Moggy", "required_referrals": 1}),
+            (2, {"CatyCoins": 2500, "reward": "Siamese", "required_referrals": 2}),
+            (3, {"CatyCoins": 5000, "reward": "Maine Coon", "required_referrals": 5}),
+            (4, {"CatyCoins": 10000, "reward": "Ragdoll", "extra": "Amethyst", "required_referrals": 10}),
+            (5, {"CatyCoins": 25000, "reward": "Peterbald", "extra": "5 amethysts", "required_referrals": 25}),
+            (6, {"CatyCoins": 50000, "reward": "Serengeti", "extra": "20 amethysts", "required_referrals": 50}),
+            (7,
+             {"CatyCoins": 100000, "reward": "British Shorthair", "extra": "50 amethysts", "required_referrals": 100}),
+            (8, {"CatyCoins": 500000, "reward": "Bengal", "extra": "100 amethysts", "extra2": "Lawn tile",
+                 "required_referrals": 500}),
+            (9, {"CatyCoins": 2500000, "reward": "Sphynx", "extra": "250 amethysts", "extra2": "Cat's house",
+                 "required_referrals": 2500}),
+            (10, {"CatyCoins": 10000000, "reward": "Khao Manee", "extra": "Lawn tile", "extra2": "Cat's house",
+                  "extra3": "500 amethysts", "required_referrals": 10000})
         ]
 
         current_level = self.level
-        next_level = None
-        for level, rewards in levels:
-            if level > current_level:
-                next_level = level
-                break
+        current_referrals_count = self.referrals_count
 
-        if next_level is None:
-            return None, None  # Максимальный уровень достигнут
+        next_level = current_level + 1
+        if next_level > len(levels):
+            # Максимальный уровень достигнут
+            return 0, next_level
 
-        friends_needed = next_level - self.referrals_count
+        required_referrals_for_next_level = levels[next_level - 1][1]["required_referrals"]
+        friends_needed = required_referrals_for_next_level - current_referrals_count
+
         return friends_needed, next_level
+
+
+class Inventory(models.Model):
+    user_profile = models.OneToOneField(UserProfile, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.user_profile.user.username}'s Inventory"
+
+
+class InventoryItem(models.Model):
+    inventory = models.ForeignKey(Inventory, related_name='items', on_delete=models.CASCADE)
+    cat = models.ForeignKey(Cat, on_delete=models.CASCADE, null=True, blank=True)
+    quantity = models.IntegerField(default=1)
+    slot = models.IntegerField()
+
+    class Meta:
+        unique_together = ('inventory', 'slot', 'cat')
+
+    def __str__(self):
+        return f"Slot {self.slot}: {self.cat.name} x {self.quantity}"
 
 
 class UserCat(models.Model):
@@ -171,12 +194,21 @@ class Tile(models.Model):
         ('Blue', 'Blue'),
         ('Violet', 'Violet'),
     ]
+
+    TILE_STATUS_CHOICES = [
+        ('inactive', 'Inactive'),
+        ('translucent', 'Translucent'),
+        ('active', 'Active'),
+    ]
+
     type = models.CharField(max_length=10, choices=TILE_TYPE_CHOICES, default='Green')
     production_speed = models.FloatField(default=1.0)
     owner = models.ForeignKey(UserProfile, related_name='tiles', on_delete=models.CASCADE)
+    position = models.IntegerField()
+    status = models.CharField(max_length=12, choices=TILE_STATUS_CHOICES, default='inactive')
 
     def __str__(self):
-        return f"{self.type} Tile"
+        return f"{self.type} Tile at position {self.position} with status {self.status}"
 
 
 class Building(models.Model):
@@ -184,11 +216,46 @@ class Building(models.Model):
         ('House', 'House'),
     ]
     name = models.CharField(max_length=100, choices=BUILDING_TYPE_CHOICES, default='House')
+    level = models.IntegerField(default=1)
     production_speed = models.FloatField(default=1.0)
     tile = models.OneToOneField(Tile, related_name='building', on_delete=models.CASCADE)
 
     def __str__(self):
-        return f"{self.name} on {self.tile}"
+        return f"{self.name} (Level {self.level}) on {self.tile}"
+
+
+class CrossbreederSlot(models.Model):
+    building = models.ForeignKey(Building, related_name='crossbreeder_slots', on_delete=models.CASCADE)
+    slot_number = models.IntegerField()
+    cat = models.ForeignKey(Cat, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        unique_together = ('building', 'slot_number')
+
+
+class CrownedCat(models.Model):
+    cat = models.OneToOneField(Cat, on_delete=models.CASCADE, unique=True)
+    lifespan = models.IntegerField(default=100)
+  #  unique_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+
+class ActiveIncomeSlot(models.Model):
+    building = models.OneToOneField(Building, related_name='active_income_slot', on_delete=models.CASCADE)
+    crowned_cat = models.OneToOneField(CrownedCat, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.crowned_cat.cat.name} in active income slot"
+
+
+class Room(models.Model):
+    building = models.OneToOneField(Building, related_name='room', on_delete=models.CASCADE)
+
+
+class RoomSlot(models.Model):
+    room = models.ForeignKey(Room, related_name='slots', on_delete=models.CASCADE)
+    resources = models.JSONField(default=dict)  # Or a more specific model for resources
 
 
 class Incubator(models.Model):
@@ -206,8 +273,24 @@ class Incubator(models.Model):
 
 
 class Storage(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
-    coins = models.IntegerField(default=0)
+    user_profile = models.OneToOneField(UserProfile, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.user_profile.user.username}'s Storage"
+
+
+class StorageItem(models.Model):
+    storage = models.ForeignKey(Storage, related_name='items', on_delete=models.CASCADE)
+    cat = models.ForeignKey(Cat, on_delete=models.CASCADE)
+    quantity = models.IntegerField(default=1)
+    slot = models.IntegerField()
+
+    class Meta:
+        unique_together = ('storage', 'slot', 'cat')
+
+    def __str__(self):
+        return f"Slot {self.slot}: {self.cat.name} x {self.quantity}"
+
 
 
 class Crossbreeder(models.Model):

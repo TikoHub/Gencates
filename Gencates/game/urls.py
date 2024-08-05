@@ -1,5 +1,9 @@
 from django.urls import path
-from .views import get_referral_link, leaderboards, game_page, create_user_or_login, telegram_login, choose_fraction
+from .views import get_referral_link, leaderboards, game_page, create_user_or_login, telegram_login, choose_fraction, \
+        home, build_tile_view, build_or_upgrade_house_view, add_to_inventory, view_inventory, move_to_storage, \
+        move_to_inventory, sell_cat, move_cat_to_storage, move_cat_to_inventory, add_cat_to_slot, get_building_slots, \
+        remove_cat_from_slot, get_active_income_lifespan, remove_crowned_cat_from_active_income
+
 from django.views.generic import TemplateView
 
 urlpatterns = [
@@ -10,7 +14,24 @@ urlpatterns = [
 
     path('get-referral-link/', get_referral_link, name='get_referral_link'),
     path('leaderboards/', leaderboards, name='leaderboards'),
-    path('choose-fraction/', choose_fraction, name='choose_fraction'),
+    path('choose_fraction/', choose_fraction, name='choose_fraction'),
+    path('home/', home, name='home'),
+    path('build_tile/', build_tile_view, name='build_tile'),
+    path('build_or_upgrade_house/', build_or_upgrade_house_view, name='build_building'),
+    path('add_cat_to_slot/', add_cat_to_slot, name='add_cat_to_slot'),
+    path('get_building_slots/<int:building_id>/', get_building_slots, name='get_building_slots'),
+    path('remove_cat_from_slot/', remove_cat_from_slot, name='remove_cat_from_slot'),
+
+    path('remove_crowned_cat_from_active_income/', remove_crowned_cat_from_active_income, name='remove_crowned_cat_from_active_income'),
+    path('get_active_income_lifespan/<int:building_id>/', get_active_income_lifespan, name='get_active_income_lifespan'),
+
+    path('add_item_to_inventory/', add_to_inventory, name='add_item_to_inventory'),
+    path('view_inventory/', view_inventory, name='view_inventory'),
+    path('move_to_storage/', move_to_storage, name='move_to_storage'),
+    path('move_to_inventory/', move_to_inventory, name='move_to_inventory'),
+    path('sell_cat/', sell_cat, name='sell_cat'),
+    path('move_cat_to_storage/', move_cat_to_storage, name='move_cat_to_storage'),
+    path('move_cat_to_inventory/', move_cat_to_inventory, name='move_cat_to_inventory'),
 
 
     path('index/', TemplateView.as_view(template_name="index.html"), name='index'),
