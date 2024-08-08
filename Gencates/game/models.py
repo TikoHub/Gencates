@@ -53,6 +53,8 @@ class Cat(models.Model):
     max_fertility = models.IntegerField(default=7)
     climate = models.CharField(max_length=20, choices=CLIMATE_CHOICES, default='Any')
     humidity = models.CharField(max_length=20, choices=HUMIDITY_CHOICES, default='Any')
+    is_crowned = models.BooleanField(default=False)
+    crowned_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -169,15 +171,13 @@ class Inventory(models.Model):
 
 class InventoryItem(models.Model):
     inventory = models.ForeignKey(Inventory, related_name='items', on_delete=models.CASCADE)
-    cat = models.ForeignKey(Cat, on_delete=models.CASCADE, null=True, blank=True)
+    cat = models.ForeignKey(Cat, on_delete=models.CASCADE)
     quantity = models.IntegerField(default=1)
-    slot = models.IntegerField()
+    slot_number = models.IntegerField(null=True, blank=True)
+    is_crowned = models.BooleanField(default=False)
 
     class Meta:
-        unique_together = ('inventory', 'slot', 'cat')
-
-    def __str__(self):
-        return f"Slot {self.slot}: {self.cat.name} x {self.quantity}"
+        unique_together = ('inventory', 'cat', 'is_crowned', 'slot_number')
 
 
 class UserCat(models.Model):
@@ -243,10 +243,12 @@ class CrownedCat(models.Model):
 
 class ActiveIncomeSlot(models.Model):
     building = models.OneToOneField(Building, related_name='active_income_slot', on_delete=models.CASCADE)
-    crowned_cat = models.OneToOneField(CrownedCat, on_delete=models.CASCADE)
+    crowned_cat = models.OneToOneField(Cat, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    crowned_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.crowned_cat.cat.name} in active income slot"
+        return f"{self.crowned_cat.name} in active income slot"
 
 
 class Room(models.Model):

@@ -2,7 +2,7 @@ from django.urls import path
 from .views import get_referral_link, leaderboards, game_page, create_user_or_login, telegram_login, choose_fraction, \
         home, build_tile_view, build_or_upgrade_house_view, add_to_inventory, view_inventory, move_to_storage, \
         move_to_inventory, sell_cat, move_cat_to_storage, move_cat_to_inventory, add_cat_to_slot, get_building_slots, \
-        remove_cat_from_slot, get_active_income_lifespan, remove_crowned_cat_from_active_income
+        remove_cat_from_slot, get_active_income_lifespan, remove_crowned_cat_from_active_income, add_crowned_cat_to_active_income
 
 from django.views.generic import TemplateView
 
@@ -23,6 +23,7 @@ urlpatterns = [
     path('remove_cat_from_slot/', remove_cat_from_slot, name='remove_cat_from_slot'),
 
     path('remove_crowned_cat_from_active_income/', remove_crowned_cat_from_active_income, name='remove_crowned_cat_from_active_income'),
+    path('add_crowned_cat_to_active_income/', add_crowned_cat_to_active_income, name='add_crowned_cat_to_active_income'),
     path('get_active_income_lifespan/<int:building_id>/', get_active_income_lifespan, name='get_active_income_lifespan'),
 
     path('add_item_to_inventory/', add_to_inventory, name='add_item_to_inventory'),

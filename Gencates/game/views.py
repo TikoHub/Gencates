@@ -1002,13 +1002,7 @@ def move_cat_to_inventory(request):
         return JsonResponse({'error': 'Cat not found in storage.'}, status=404)
 
 
-def create_crowned_cat(original_cat):
-    return CrownedCat.objects.create(
-        cat=original_cat,
-        lifespan=original_cat.life_span * 10,
-    )
-
-
+@csrf_exempt
 @api_view(['POST'])
 def add_cat_to_slot(request):
     data = request.data
@@ -1022,7 +1016,7 @@ def add_cat_to_slot(request):
         building = Building.objects.get(id=building_id, tile__owner=user_profile)
 
         # Проверяем наличие кота в инвентаре
-        inventory_item = InventoryItem.objects.get(cat_id=cat_id, inventory__user_profile=user_profile)
+        inventory_item = InventoryItem.objects.get(cat_id=cat_id, inventory=user_profile.inventory)
         cat = inventory_item.cat  # Получаем кота из inventory_item
 
         slot, created = CrossbreederSlot.objects.get_or_create(building=building, slot_number=slot_number)
@@ -1032,7 +1026,7 @@ def add_cat_to_slot(request):
         slot.cat = cat
         slot.save()
 
-        # Удаление одного экземпляра кота из инвентаря
+        # Уменьшение количества котов в инвентаре
         if inventory_item.quantity > 1:
             inventory_item.quantity -= 1
             inventory_item.save()
@@ -1042,31 +1036,22 @@ def add_cat_to_slot(request):
         # Проверка на наличие двух котов для скрещивания
         slots = building.crossbreeder_slots.all()
         if slots.count() == 2 and all(slot.cat for slot in slots):
-            # Создаем нового кота для коронованного кота
-            crowned_cat_base = slots[0].cat
-            crowned_cat = Cat.objects.create(
-                name=f"Crowned {crowned_cat_base.name}",
-                income=crowned_cat_base.income,
-                income_multiplier=crowned_cat_base.income_multiplier,
-                selling_price=crowned_cat_base.selling_price,
-                selling_price_multiplier=crowned_cat_base.selling_price_multiplier,
-                life_span=crowned_cat_base.life_span,
-                fertility=crowned_cat_base.fertility,
-                max_fertility=crowned_cat_base.max_fertility,
-                climate=crowned_cat_base.climate,
-                humidity=crowned_cat_base.humidity
-            )
+            cat1 = slots[0].cat
+            cat2 = slots[1].cat
 
-            # Создаем коронованного кота
-            crowned_cat_instance = CrownedCat.objects.create(cat=crowned_cat, lifespan=crowned_cat_base.life_span * 10)
+            # Устанавливаем атрибуты коронованного кота
+            cat1.is_crowned = True
+            cat1.crowned_at = timezone.now()
+            cat1.save()
 
-            # Перемещаем коронованного кота в активный слот
-            ActiveIncomeSlot.objects.create(building=building, crowned_cat=crowned_cat_instance)
+            # Удаляем котов из слотов
+            slots[0].cat = None
+            slots[1].cat = None
+            slots[0].save()
+            slots[1].save()
 
-            # Удаляем котов из слотов после скрещивания
-            for slot in slots:
-                slot.cat = None
-                slot.save()
+            # Создаем активный доходный слот
+            ActiveIncomeSlot.objects.create(building=building, crowned_cat=cat1)
 
         return JsonResponse({'success': True, 'slot': slot.id, 'cat': cat.id})
     except UserProfile.DoesNotExist:
@@ -1075,6 +1060,8 @@ def add_cat_to_slot(request):
         return JsonResponse({'error': 'Building not found'}, status=404)
     except InventoryItem.DoesNotExist:
         return JsonResponse({'error': 'Cat not found in inventory'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
 
 
 @api_view(['GET'])
@@ -1090,6 +1077,7 @@ def get_building_slots(request, building_id):
                 'name': slot.cat.name,
                 'income': slot.cat.income,
                 'lifespan': slot.cat.life_span,
+                'is_crowned': slot.cat.is_crowned,
             }
         else:
             cat_data = None
@@ -1099,14 +1087,15 @@ def get_building_slots(request, building_id):
         })
 
     # Найти слот Active_Income
-    active_income_slot = ActiveIncomeSlot.objects.filter(building=building).first()
+    active_income_slot = building.active_income_slot if hasattr(building, 'active_income_slot') else None
     if active_income_slot:
         crowned_cat = active_income_slot.crowned_cat
         crowned_cat_data = {
             'id': crowned_cat.id,
-            'name': f"Crowned {crowned_cat.cat.name}",
-            'income': crowned_cat.cat.income,
-            'lifespan': crowned_cat.lifespan,
+            'name': crowned_cat.name,
+            'income': crowned_cat.income,
+            'lifespan': crowned_cat.life_span,
+            'is_crowned': crowned_cat.is_crowned,
         }
     else:
         crowned_cat_data = None
@@ -1131,20 +1120,19 @@ def remove_cat_from_slot(request):
         building = Building.objects.get(id=building_id, tile__owner=user_profile)
 
         slot = CrossbreederSlot.objects.get(building=building, slot_number=slot_number)
-        if not slot.cat:
-            return JsonResponse({'error': 'Slot is empty'}, status=400)
-
         cat = slot.cat
+
+        if not cat:
+            return JsonResponse({'error': 'No cat found in this slot'}, status=404)
+
+        # Удаляем кота из слота
         slot.cat = None
         slot.save()
 
-        # Добавление кота обратно в инвентарь
-        inventory = Inventory.objects.get(user_profile=user_profile)
-        inventory_item, created = InventoryItem.objects.get_or_create(inventory=inventory, cat=cat)
-        inventory_item.quantity += 1
-        inventory_item.save()
+        # Возвращаем кота в инвентарь
+        InventoryItem.objects.create(inventory=user_profile.inventory, cat=cat, quantity=1)
 
-        return JsonResponse({'success': True, 'slot': slot.id, 'cat': cat.id})
+        return JsonResponse({'success': True, 'message': 'Cat removed from slot and added to inventory', 'cat_id': cat.id})
     except UserProfile.DoesNotExist:
         return JsonResponse({'error': 'UserProfile not found'}, status=404)
     except Building.DoesNotExist:
@@ -1177,24 +1165,41 @@ def add_crowned_cat_to_active_income(request):
     data = request.data
     user_profile_id = data.get('user_profile_id')
     building_id = data.get('building_id')
-    crowned_cat_id = data.get('crowned_cat_id')
+    slot_number = data.get('slot_number')
 
     try:
         user_profile = UserProfile.objects.get(id=user_profile_id)
         building = Building.objects.get(id=building_id, tile__owner=user_profile)
-        crowned_cat = CrownedCat.objects.get(id=crowned_cat_id)
 
-        if ActiveIncomeSlot.objects.filter(building=building).exists():
-            return JsonResponse({'error': 'Active income slot already occupied'}, status=400)
+        # Проверяем наличие коронованного кота в указанном слоте инвентаря
+        inventory_item = InventoryItem.objects.filter(
+            inventory=user_profile.inventory,
+            slot_number=slot_number,
+            is_crowned=True
+        ).first()
 
-        ActiveIncomeSlot.objects.create(building=building, crowned_cat=crowned_cat)
-        return JsonResponse({'success': True, 'crowned_cat': crowned_cat.id})
+        if not inventory_item:
+            return JsonResponse({'error': 'Crowned cat not found in specified slot of inventory'}, status=404)
+
+        cat = inventory_item.cat
+
+        # Проверяем, если уже существует активный слот, удаляем его
+        if hasattr(building, 'active_income_slot'):
+            existing_active_income_slot = building.active_income_slot
+            existing_active_income_slot.delete()
+
+        # Добавляем коронованного кота в активный слот дохода
+        ActiveIncomeSlot.objects.create(building=building, crowned_cat=cat, created_at=cat.crowned_at)
+
+        # Удаляем коронованного кота из инвентаря
+        inventory_item.delete()
+
+        return JsonResponse(
+            {'success': True, 'message': 'Crowned cat added to active income slot'})
     except UserProfile.DoesNotExist:
         return JsonResponse({'error': 'UserProfile not found'}, status=404)
     except Building.DoesNotExist:
         return JsonResponse({'error': 'Building not found'}, status=404)
-    except CrownedCat.DoesNotExist:
-        return JsonResponse({'error': 'CrownedCat not found'}, status=404)
 
 
 @api_view(['POST'])
@@ -1202,7 +1207,7 @@ def remove_crowned_cat_from_active_income(request):
     data = request.data
     user_profile_id = data.get('user_profile_id')
     building_id = data.get('building_id')
-    slot = data.get('slot')  # Получаем слот из запроса
+    slot_number = data.get('slot_number')
 
     try:
         user_profile = UserProfile.objects.get(id=user_profile_id)
@@ -1210,6 +1215,10 @@ def remove_crowned_cat_from_active_income(request):
         active_income_slot = building.active_income_slot
 
         if active_income_slot:
+            # Проверка, свободен ли указанный слот в инвентаре
+            if InventoryItem.objects.filter(inventory=user_profile.inventory, slot_number=slot_number).exists():
+                return JsonResponse({'error': 'The specified slot in inventory is already occupied'}, status=400)
+
             crowned_cat = active_income_slot.crowned_cat
             active_income_slot.delete()
 
@@ -1217,8 +1226,8 @@ def remove_crowned_cat_from_active_income(request):
             crowned_cat.is_active = False
             crowned_cat.save()
 
-            # Добавить коронованного кота в инвентарь
-            InventoryItem.objects.create(inventory=user_profile.inventory, cat=crowned_cat.cat, quantity=1, slot=slot)
+            # Добавить коронованного кота в указанный слот инвентаря
+            InventoryItem.objects.create(inventory=user_profile.inventory, cat=crowned_cat, slot_number=slot_number, is_crowned=True)
 
             return JsonResponse(
                 {'success': True, 'message': 'Crowned cat removed from active income and added to inventory'})
@@ -1228,24 +1237,26 @@ def remove_crowned_cat_from_active_income(request):
         return JsonResponse({'error': 'UserProfile not found'}, status=404)
     except Building.DoesNotExist:
         return JsonResponse({'error': 'Building not found'}, status=404)
-    except InventoryItem.DoesNotExist:
-        return JsonResponse({'error': 'InventoryItem not found'}, status=404)
-    except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
 
 
 @api_view(['GET'])
 def get_active_income_lifespan(request, building_id):
-    try:
-        active_slot = ActiveIncomeSlot.objects.get(building_id=building_id)
-        crowned_cat = active_slot.crowned_cat
-        current_time = timezone.now()
-        time_elapsed = (current_time - crowned_cat.created_at).total_seconds()
-        remaining_lifespan = max(0, crowned_cat.lifespan * 3600 - time_elapsed)  # в секундах
+    building = get_object_or_404(Building, id=building_id)
+    active_income_slot = building.active_income_slot
 
-        return Response({'remaining_lifespan': remaining_lifespan})
-    except ActiveIncomeSlot.DoesNotExist:
-        return Response({'error': 'No active income slot found for this building'}, status=404)
+    if active_income_slot:
+        current_time = timezone.now()
+        time_elapsed = (current_time - active_income_slot.crowned_at).total_seconds()  # используем crowned_at
+        lifespan_hours = active_income_slot.crowned_cat.life_span * 3600  # используем life_span
+        remaining_lifespan = max(0, lifespan_hours - time_elapsed)
+
+        return JsonResponse({
+            'cat_id': active_income_slot.crowned_cat.id,
+            'name': active_income_slot.crowned_cat.name,
+            'remaining_lifespan_seconds': remaining_lifespan
+        })
+    else:
+        return JsonResponse({'error': 'No active income slot found for this building'}, status=404)
 
 
 def reduce_crowned_cat_lifespan():
@@ -1265,3 +1276,14 @@ def reduce_crowned_cat_lifespan():
             crowned_cat.delete()
 
 
+# Функция для добавления кота в инвентарь (проверяет на корону)
+def add_cat_to_inventory(inventory, cat, quantity=1):
+    if cat.is_crowned:
+        # Коронованные коты не должны стекаться
+        InventoryItem.objects.create(inventory=inventory, cat=cat, quantity=quantity, slot=inventory.items.count() + 1)
+    else:
+        # Логика для обычных котов
+        item, created = InventoryItem.objects.get_or_create(inventory=inventory, cat=cat)
+        if not created:
+            item.quantity += quantity
+        item.save()
