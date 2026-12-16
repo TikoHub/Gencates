@@ -1,3 +1,4 @@
+import os
 import asyncio
 import logging
 import sys
@@ -11,7 +12,7 @@ from aiogram.filters import CommandStart, Command
 from aiogram.types import Message
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-TOKEN = '7152824907:AAEIhNBLyr-Bu-9jcn5zblHZuli-XZmv8uw'
+TOKEN = os.environ['TELEGRAM_TOKEN']
 WEB_APP_URL = 'https://genecats.com'
 CHANNEL_URL = 'https://t.me/GeneCats'
 

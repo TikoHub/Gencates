@@ -21,10 +21,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-kcq!r1cinavrj=c4)b81j!po&5wayt4yf)gdd6-hs-3rc+f$c8'
+SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG') == '1'
 
 ALLOWED_HOSTS = [
     '127.0.0.1',
@@ -155,7 +155,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 
-TELEGRAM_TOKEN = '7152824907:AAEIhNBLyr-Bu-9jcn5zblHZuli-XZmv8uw'
+TELEGRAM_TOKEN = os.environ['TELEGRAM_TOKEN']
 
 
 CORS_ALLOWED_ORIGINS = [

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, Component  } from 'react';
-import { BrowserRouter as Router, Route,Routes, Switch,useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route,Routes,useLocation } from 'react-router-dom';
 import './App.css';
 import axios from 'axios';
 import Loading from './asset/loading/loading.png';
@@ -26,7 +26,6 @@ import Flask from './asset/welcome/Flask.png';
 import Gems from './asset/welcome/Gems.png';
 import Heart from './asset/welcome/Heart.png';
 import Cancel from './asset/landing/Cancel.png';
-import { GameLoop } from 'react-game-kit';
 import greenHouse from './asset/home/Gavno.png';
 import Fone from './asset/loading/fone.png';
 import Amethyst from './asset/home/top bar/Amethyst.png';
